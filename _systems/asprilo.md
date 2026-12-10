@@ -21,9 +21,9 @@ approach that complies with its fact-based I/O interface.
 
 |                                "Full Warehouse Domain" (A-Domain)                                |                                "Movement-Only Domain" (M-Domain)                                 |
 | :----------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------: |
-| [![](https://img.youtube.com/vi/ifYKHIvdnjw/0.jpg)](https://www.youtube.com/watch?v=ifYKHIvdnjw) | [![](https://img.youtube.com/vi/GHRwpWzL0j8/0.jpg)](https://www.youtube.com/watch?v=GHRwpWzL0j8) |
+| [![Full Warehouse Domain video](/assets/images/videos/ifYKHIvdnjw.jpg)](https://www.youtube.com/watch?v=ifYKHIvdnjw) | [![Movement-Only Domain video](/assets/images/videos/GHRwpWzL0j8.jpg)](https://www.youtube.com/watch?v=GHRwpWzL0j8) |
 
-(_Click images for video playback_)
+(_Click images to watch the videos on YouTube_)
 
 ## Documentation
 

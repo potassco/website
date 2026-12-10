@@ -1,0 +1,35 @@
+{%- comment -%}
+A YouTube video that is only loaded from YouTube after a click (see the
+privacy policy). Until then, a local thumbnail is shown, which has to be in
+assets/images/videos/<id>.jpg.
+
+Usage: {% include youtube.html id="lAeMZ8LINvY" title="gtapf demo" %}
+{%- endcomment -%}
+<figure class="youtube" data-id="{{ include.id }}">
+  <button type="button" class="youtube__play" aria-label="Play video: {{ include.title }}">
+    <img src="{{ '/assets/images/videos/' | append: include.id | append: '.jpg' | relative_url }}" alt="{{ include.title }}" loading="lazy" width="480" height="360">
+    <span class="youtube__icon" aria-hidden="true">▶</span>
+  </button>
+  <figcaption>
+    Clicking the image loads the video from YouTube (Google), see our
+    <a href="{{ '/privacy/' | relative_url }}">privacy policy</a>, or
+    <a href="https://www.youtube.com/watch?v={{ include.id }}">watch it on YouTube</a>.
+  </figcaption>
+</figure>
+{%- unless youtube_script_included %}
+{%- assign youtube_script_included = true %}
+<script>
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".youtube__play");
+    if (!button) return;
+    const figure = button.closest(".youtube");
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(figure.dataset.id)}?autoplay=1`;
+    iframe.title = button.getAttribute("aria-label");
+    iframe.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+    iframe.allowFullscreen = true;
+    button.replaceWith(iframe);
+    figure.querySelector("figcaption")?.remove();
+  });
+</script>
+{%- endunless %}

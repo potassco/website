@@ -12,7 +12,12 @@
   {% assign full_base_url = custom_url | default: site.github.url %}
   {% assign base_css = "/assets/main.css" | prepend: full_base_url %}
   {% assign feed_url = "/feed.xml" | prepend: full_base_url %}
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css"
+    integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
+    crossorigin="anonymous"
+  >
   <link rel="stylesheet" href="{{ base_css }}">
   {% for css in page.css %}
   <link rel="stylesheet" href="{{ css | prepend: full_base_url }}">

@@ -14,11 +14,7 @@ we propose solutions using ASP.
 
 A demo video in addition to our [IJCAI'17 paper](#gtapf_ijca17).
 
-<iframe width="560"
-height="315"
-src="https://www.youtube.com/embed/lAeMZ8LINvY"
-frameborder="0"
-allowfullscreen></iframe>
+{% include youtube.html id="lAeMZ8LINvY" title="gtapf demo" %}
 
 ## Publications
 

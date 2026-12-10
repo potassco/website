@@ -53,10 +53,11 @@ the pages you visit.
 
 ## 4. Libraries from jsDelivr
 
-Some pages load JavaScript libraries from the content delivery network
-jsDelivr (cdn.jsdelivr.net), operated by Volentio JSD Limited, a company
-registered in England and Wales:
+This website loads libraries from the content delivery network jsDelivr
+(cdn.jsdelivr.net), operated by Volentio JSD Limited, a company registered in
+England and Wales:
 
+* the Font Awesome icons, on all pages,
 * the Ace code editor, on the pages of the [online demo][demo] and the guide
   that contain editable clingo programs,
 * jQuery, on the pages listing our systems and posts,
@@ -76,26 +77,26 @@ versions and checked by your browser against integrity hashes, so that they
 cannot be modified unnoticed.
 
 The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to offer the
-interactive features of this website with reliable and fast delivery of
+icons and interactive features of this website with reliable and fast delivery of
 widely used libraries. You can prevent the connection by blocking
-cdn.jsdelivr.net in your browser; the pages remain readable, but the editors
-and interactive features will not work.
+cdn.jsdelivr.net in your browser; the pages remain readable, but icons, the
+editors, and the interactive features will not work.
 
 ## 5. YouTube
 
-A few pages about individual systems show videos or preview images from
-YouTube, a service of Google. When such a page is opened, your browser loads
-the video player or the preview images from Google's servers and transmits,
-in particular, your IP address and the address of the page. Google may set
-cookies and process further data, in particular when you play a video; if you
-are logged in to a Google account, Google can associate the visit with your
-account. Data
-may be processed in the United States. Details are given in Google's
-[privacy policy][google-privacy].
+Some pages show demonstration videos hosted on YouTube, a service of Google.
+Until you click on such a video, only a preview image stored on our own
+website is shown, and no data is sent to YouTube. When you click on it, the
+video is loaded from YouTube's privacy-enhanced mode (youtube-nocookie.com):
+your browser connects to Google's servers and transmits, in particular, your
+IP address and the address of the page. Google may process further data while
+you watch the video, and if you are logged in to a Google account, Google can
+associate the visit with your account. Data may be processed in the United
+States. Details are given in Google's [privacy policy][google-privacy].
 
-The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to show
-demonstration videos of our software. Links to our YouTube channel elsewhere
-on the website transmit no data until you follow them.
+The legal basis is your consent by clicking on the video (Art. 6(1)(a) GDPR,
+§ 25(1) TDDDG). Links to YouTube elsewhere on the website, for example to our
+channel, transmit no data until you follow them.
 
 ## 6. Data stored in your browser
 
@@ -123,9 +124,11 @@ You have the right
 * to have incorrect data rectified (Art. 16 GDPR),
 * to have your data erased (Art. 17 GDPR),
 * to restrict the processing of your data (Art. 18 GDPR),
-* to receive your data in a portable format (Art. 20 GDPR), and
+* to receive your data in a portable format (Art. 20 GDPR),
 * to object at any time, on grounds relating to your particular situation, to
-  processing based on Art. 6(1)(f) GDPR (Art. 21 GDPR).
+  processing based on Art. 6(1)(f) GDPR (Art. 21 GDPR), and
+* to withdraw your consent at any time with effect for the future
+  (Art. 7(3) GDPR); for videos, simply do not click on them again.
 
 We ourselves do not store any personal data about visitors of this website;
 the data described above is processed by the services named in sections 2 to

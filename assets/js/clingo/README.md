@@ -20,7 +20,8 @@ build step.
 
 ## Libraries from jsDelivr
 
-Ace (with its Python mode), jQuery, JSZip, and Pyodide are loaded from
+Font Awesome (in `_includes/head.html`), Ace (with its Python mode), jQuery,
+JSZip, and Pyodide are loaded from
 jsDelivr, which is mentioned in the privacy policy (`privacy.md`). Ace is
 included through `_includes/ace.html`. Versions are pinned and each script
 has an integrity hash. To update one, change the version in the URL and in
