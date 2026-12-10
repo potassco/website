@@ -1,23 +1,21 @@
 // Runs the real worker.js with the real clingo WebAssembly build in Node.
 //
 // The worker is evaluated in a sandbox that provides the few browser APIs
-// it uses (self, postMessage, importScripts, fetch). Every example of the
-// online demo that does not need Python is run through the same steps as
-// in the browser: split into tabs, collect options, run, check the result.
+// it uses (self, postMessage, importScripts, fetch). Every demo example and
+// guide block without Python is run through the same steps as in the
+// browser: split into tabs, collect options, run, check the result.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { stripAnsi } from "../assets/js/clingo/ansi.js";
-import { extractOptions } from "../assets/js/clingo/options.js";
-import { needsPython, sanitizeFileName, splitInput } from "../assets/js/clingo/tabs.js";
+import { needsPython } from "../assets/js/clingo/tabs.js";
+import { assertSuccess, programs, root } from "./programs.js";
 
-const root = new URL("../", import.meta.url);
 const workerUrl = new URL("assets/js/clingo/worker.js", root);
-const examplesDir = new URL("clingo/run/examples/", root);
 
 /** Loads worker.js in a fresh sandbox; returns a function to talk to it. */
 const startWorker = () => {
@@ -111,58 +109,9 @@ test("syntax errors are reported, not thrown", async () => {
   assert.match(stdout, /UNKNOWN|ERROR/);
 });
 
-const examples = readdirSync(examplesDir).filter((f) => f.endsWith(".lp"));
-
-for (const example of examples) {
-  const text = readFileSync(new URL(example, examplesDir), "utf8").trim();
-  const { options, text: program } = extractOptions(text);
-  const used = new Set();
-  const files = splitInput(program, example).map((tab) => ({
-    ...tab,
-    name: sanitizeFileName(tab.name, used),
-  }));
-
-  test(`example ${example}`, { skip: needsPython(files) && "needs Python" }, async () => {
-    const { stdout, stderr } = await runClingo(files, options);
-    assert.match(
-      stdout,
-      /^(SATISFIABLE|UNSATISFIABLE|OPTIMUM FOUND)$/m,
-      `stdout:\n${stdout}\nstderr:\n${stderr}`,
-    );
-    assert.doesNotMatch(stderr, /error/i);
+// Programs with Python are tested in python.test.js.
+for (const program of programs().filter((p) => !needsPython(p.files))) {
+  test(program.name, async () => {
+    assertSuccess(program, await runClingo(program.files, program.options));
   });
-}
-
-// Every runnable block of the guide:
-//
-//     [.clingo-code]
-//     [source]
-//     ----
-//     program
-//     ----
-const guideDir = new URL("guide/", root);
-const BLOCK = /^\[\.clingo-code\]\n(?:\[[^\]\n]*\]\n)*(-{4,})\n([\s\S]*?)\n\1$/gm;
-
-for (const page of readdirSync(guideDir).filter((f) => f.endsWith(".adoc"))) {
-  const source = readFileSync(new URL(page, guideDir), "utf8");
-  for (const match of source.matchAll(BLOCK)) {
-    const line = source.slice(0, match.index).split("\n").length;
-    const { options, text } = extractOptions(match[2].trim());
-    const files = [{ name: "input.lp", type: "clingo", content: text.trim() }];
-    test(
-      `guide/${page}:${line}`,
-      { skip: needsPython(files) && "needs Python" },
-      async () => {
-        const { stdout, stderr } = await runClingo(files, options);
-        const details = `stdout:\n${stdout}\nstderr:\n${stderr}`;
-        assert.doesNotMatch(stderr, /error/i, details);
-        // Blocks that only parse or ground print the program instead.
-        if (options.some((o) => /^--(mode|convert)\b/.test(o))) {
-          assert.notEqual(stdout.trim(), "", details);
-        } else {
-          assert.match(stdout, /^(SATISFIABLE|UNSATISFIABLE|OPTIMUM FOUND)$/m, details);
-        }
-      },
-    );
-  }
 }
