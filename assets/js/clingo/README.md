@@ -17,8 +17,11 @@ build step.
 | `tabs.js` | `%%% Tab:` markers, file names, Python detection. |
 | `build/` | Files built in the clingo repository (see below). |
 
-Third-party libraries (Ace and the clingo/Python Ace modes, jQuery, …) are
-in `assets/js/vendor/`.
+Third-party libraries (Ace, jQuery, …) are in `assets/js/vendor/`.
+`vendor/ace/mode-clingo.js` is our own: the Ace highlighting for clingo
+(plus the Python and Lua modes for `#script` blocks). Its clingo rules are a
+port of the [pygments lexer](https://github.com/rkaminsk/pygments_clingo);
+when the language changes, update both.
 
 ## Updating clingo
 
@@ -49,6 +52,11 @@ Needs Node.js 22 or newer.
 - `test/python.test.js`: `pyclingo.js` with Pyodide from npm and the wheel
   from `build/`, running every demo example and guide block with Python.
   The first run needs internet access to download micropip.
+- `test/highlight.test.js`: the Ace mode with Ace's tokenizer (from the
+  ace-code npm package, same version as `vendor/ace/ace.js`): no illegal
+  tokens in the clingo 6 sample (`test/fixtures/clingo6.lp`, copied from
+  pygments_clingo), the demo examples, and the guide blocks; expected
+  highlighting of individual constructs; and fuzzing.
 - `test/programs.js`: collects the demo examples and guide blocks.
 
 The page scripts (`playground.js`, `guide.js`) need a browser and are not
