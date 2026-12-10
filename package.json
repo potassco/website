@@ -1,0 +1,13 @@
+{
+  "name": "potassco-website",
+  "private": true,
+  "type": "module",
+  "description": "Development tooling for the clingo JavaScript on potassco.org; not needed to build or serve the site.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:fuzz": "FUZZ_RUNS=20000 node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "fast-check": "^4.3.0"
+  }
+}

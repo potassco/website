@@ -8,3 +8,4 @@ Gemfile.lock
 .vscode
 .DS_Store
 _bundle
+node_modules

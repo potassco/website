@@ -90,3 +90,11 @@ defaults:
 webrick:
   headers:
     Access-Control-Allow-Origin: "*"
+
+# Development files that are not part of the site.
+exclude:
+  - node_modules
+  - package.json
+  - package-lock.json
+  - test
+  - assets/js/clingo/README.md

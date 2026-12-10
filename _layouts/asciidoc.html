@@ -228,12 +228,9 @@ layout: default
   </aside>
 </div>
 
-<script type="text/javascript" src="/assets/js/ace.js" charset="utf-8"></script>
-<script
-  type="text/javascript"
-  src="/assets/js/guide-module.js"
-  charset="utf-8"
-></script>
+<script src="{{ '/assets/js/vendor/ace/ace.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/vendor/ace/mode-clingo.js' | relative_url }}"></script>
+<script type="module" src="{{ '/assets/js/clingo/guide.js' | relative_url }}"></script>
 <script>
   document.querySelectorAll(".collapsible").forEach((btn) => {
     btn.addEventListener("click", function () {

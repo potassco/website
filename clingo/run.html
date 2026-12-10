@@ -135,9 +135,6 @@ innocent(Suspect) :- motive(Suspect), not guilty(Suspect).</pre>
   <div id="output" class="clingo-output"></div>
 </div>
 
-<script type="text/javascript" src="/assets/js/ace.js" charset="utf-8"></script>
-<script
-  type="text/javascript"
-  src="/assets/js/module.js"
-  charset="utf-8"
-></script>
+<script src="{{ '/assets/js/vendor/ace/ace.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/vendor/ace/mode-clingo.js' | relative_url }}"></script>
+<script type="module" src="{{ '/assets/js/clingo/playground.js' | relative_url }}"></script>

@@ -166,5 +166,5 @@ The source code of our projects is available on <a href="https://github.com/pota
   searchClear.on('click', clear);
  });
 </script>
-<script type="text/javascript" src="{{ "/assets/js/jquery.min.js" | prepend: full_base_url }}" charset="utf-8"></script>
-<script type="text/javascript" src="{{ "/assets/js/json_search.0.9.0.js" | prepend: full_base_url }}" charset="utf-8"></script>
+<script type="text/javascript" src="{{ "/assets/js/vendor/jquery.min.js" | prepend: full_base_url }}" charset="utf-8"></script>
+<script type="text/javascript" src="{{ "/assets/js/vendor/json_search.0.9.0.js" | prepend: full_base_url }}" charset="utf-8"></script>
