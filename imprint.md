@@ -7,8 +7,9 @@ permalink: /imprint/
 ## Information according to § 5 DDG
 
 Torsten Schaub\
-August-Bebel-Str. 89\
-14469 Potsdam\
+c/o University of Potsdam, Institute of Computer Science\
+An der Bahn 2\
+14476 Potsdam\
 Germany
 
 Email: torsten@cs.uni-potsdam.de\

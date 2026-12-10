@@ -17,8 +17,9 @@ under the General Data Protection Regulation (GDPR).
 The controller responsible for this website is:
 
 Torsten Schaub\
-August-Bebel-Str. 89\
-14469 Potsdam\
+c/o University of Potsdam, Institute of Computer Science\
+An der Bahn 2\
+14476 Potsdam\
 Germany
 
 Email: torsten@cs.uni-potsdam.de\
