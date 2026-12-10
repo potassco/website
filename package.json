@@ -8,8 +8,11 @@
     "test:fuzz": "FUZZ_RUNS=20000 node --test test/*.test.js"
   },
   "devDependencies": {
+    "ace-builds": "1.38.0",
     "ace-code": "1.38.0",
     "fast-check": "^4.3.0",
+    "jquery": "3.7.1",
+    "jszip": "3.10.1",
     "pyodide": "314.0.8"
   }
 }

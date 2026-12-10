@@ -210,6 +210,9 @@ const loadZipLib = async () => {
   await new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+    script.integrity =
+      "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG";
+    script.crossOrigin = "anonymous";
     script.onload = resolve;
     script.onerror = () => reject(new Error("could not load JSZip"));
     document.head.appendChild(script);

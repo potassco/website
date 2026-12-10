@@ -15,13 +15,23 @@ build step.
 | `ansi.js` | Colored terminal output to HTML. |
 | `options.js` | Parsing/formatting command lines and `%%% Options:` lines. |
 | `tabs.js` | `%%% Tab:` markers, file names, Python detection. |
+| `mode-clingo.js` | Ace highlighting for clingo (see below). |
 | `build/` | Files built in the clingo repository (see below). |
 
-Third-party libraries (Ace, jQuery, …) are in `assets/js/vendor/`.
-`vendor/ace/mode-clingo.js` is our own: the Ace highlighting for clingo
-(plus the Python and Lua modes for `#script` blocks). Its clingo rules are a
-port of the [pygments lexer](https://github.com/rkaminsk/pygments_clingo);
-when the language changes, update both.
+## Libraries from jsDelivr
+
+Ace (with its Python mode), jQuery, JSZip, and Pyodide are loaded from
+jsDelivr, which is mentioned in the privacy policy (`privacy.md`). Ace is
+included through `_includes/ace.html`. Versions are pinned and each script
+has an integrity hash. To update one, change the version in the URL and in
+`package.json` (for Ace: `ace-builds` and `ace-code`), run `npm install` and
+`npm test`; the failing test prints the new hash. Pyodide's version is
+`PYODIDE_VERSION` in `pyclingo.js`.
+
+`mode-clingo.js` highlights clingo programs in Ace and uses Ace's Python
+mode inside `#script (python)`. Its rules are a port of the
+[pygments lexer](https://github.com/rkaminsk/pygments_clingo); when the
+language changes, update both.
 
 ## Updating clingo
 
@@ -53,10 +63,12 @@ Needs Node.js 22 or newer.
   from `build/`, running every demo example and guide block with Python.
   The first run needs internet access to download micropip.
 - `test/highlight.test.js`: the Ace mode with Ace's tokenizer (from the
-  ace-code npm package, same version as `vendor/ace/ace.js`): no illegal
+  ace-code npm package, same version as the site's Ace): no illegal
   tokens in the clingo 6 sample (`test/fixtures/clingo6.lp`, copied from
   pygments_clingo), the demo examples, and the guide blocks; expected
   highlighting of individual constructs; and fuzzing.
+- `test/cdn.test.js`: every jsDelivr URL is pinned in `package.json` and
+  has the integrity hash of the npm file.
 - `test/programs.js`: collects the demo examples and guide blocks.
 
 The page scripts (`playground.js`, `guide.js`) need a browser and are not

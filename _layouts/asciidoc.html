@@ -228,8 +228,7 @@ layout: default
   </aside>
 </div>
 
-<script src="{{ '/assets/js/vendor/ace/ace.js' | relative_url }}"></script>
-<script src="{{ '/assets/js/vendor/ace/mode-clingo.js' | relative_url }}"></script>
+{% include ace.html %}
 <script type="module" src="{{ '/assets/js/clingo/guide.js' | relative_url }}"></script>
 <script>
   document.querySelectorAll(".collapsible").forEach((btn) => {

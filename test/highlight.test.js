@@ -1,8 +1,8 @@
-// Tests the Ace highlighting mode in assets/js/vendor/ace/mode-clingo.js.
+// Tests the Ace highlighting mode in assets/js/clingo/mode-clingo.js.
 //
 // The mode file is loaded with a small stand-in for ace.define; the Ace
-// modules it builds on (tokenizer, base rules) come from the ace-code npm
-// package, the same Ace version as assets/js/vendor/ace/ace.js.
+// modules it builds on (tokenizer, base rules, Python mode) come from the
+// ace-code npm package, the same Ace version the website loads.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const { Tokenizer } = require("ace-code/src/tokenizer");
 
 const modeSource = readFileSync(
-  new URL("assets/js/vendor/ace/mode-clingo.js", root),
+  new URL("assets/js/clingo/mode-clingo.js", root),
   "utf8",
 );
 
@@ -143,16 +143,17 @@ test("highlighting of clingo 6 constructs", () => {
   }
 });
 
-test("scripts embed Python and Lua and end at #end.", () => {
+test("scripts embed Python and end at #end.", () => {
   const python = "#script (python)\ndef f(x):\n    return x  # comment\n#end.\np(X).";
   assert.match(typeOf(python, "def"), /keyword/);
   assert.match(typeOf(python, "# comment"), /comment/);
   assert.match(typeOf(python, "#end."), /keyword/);
   assert.match(typeOf(python, "X", python.indexOf("p(X)")), /variable/);
 
-  const lua = "#script (lua)\nfunction main(prg) end\n#end.\nzz.";
-  assert.match(typeOf(lua, "function"), /keyword/);
-  assert.match(typeOf(lua, "zz"), /entity.name/);
+  // Other languages (clingo 6 has no Lua) are shown as plain text.
+  const other = "#script (lua)\nfunction main(prg) end\n#end.\nzz.";
+  assert.match(typeOf(other, "function main(prg) end"), /string/);
+  assert.match(typeOf(other, "zz"), /entity.name/);
 });
 
 const clingoish = fc

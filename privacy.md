@@ -7,7 +7,10 @@ permalink: /privacy/
 The website of the potassco project does not use any trackers, it does not show
 advertisements, and since it is a static website it also does not use cookies.
 For hosting our page we use [github pages][pages] and the domain is provided
-by [variomedia.de][vario]. The following privacy policy was automatically
+by [variomedia.de][vario]. Some pages load JavaScript libraries from the
+content delivery network [jsDelivr][jsdelivr] (see section 4). Workspaces
+saved in the [online demo][demo] are stored only in your browser's local
+storage and are never sent to us. The following privacy policy was automatically
 generated using a [generator][generator].
 
 # Privacy Policy
@@ -177,7 +180,38 @@ an optimal level of protection for the personal data we process. The anonymous
 data of the server log files are stored separately from all personal data
 provided by a data subject.
 
-## 4. Routine erasure and blocking of personal data
+## 4. Content delivery network jsDelivr
+
+Some pages of this website load JavaScript libraries from the content delivery
+network jsDelivr (cdn.jsdelivr.net), operated by Volentio JSD Limited, a
+company registered in England and Wales. These libraries are:
+
+* the Ace code editor, on the pages of the [online demo][demo] and the guide
+  that contain editable clingo programs,
+* jQuery, on the pages listing our systems and posts,
+* Pyodide and the Python packages it loads, only when a program using Python
+  is run in the online demo or the guide, and
+* JSZip, only when workspaces of the online demo are downloaded.
+
+To deliver these files, your browser connects to the servers of jsDelivr and
+transmits, in particular, your IP address, browser type and version, the
+referring domain, the requested file, and the date and time of the request.
+According to its [privacy policy][jsdelivr-privacy], jsDelivr uses this data
+to provide and secure its service and to compute public download statistics,
+does not use cookies, and does not track individual users. jsDelivr uses
+further service providers to deliver its traffic, and data may be transferred
+to countries outside the European Economic Area. The files are pinned to
+fixed versions and checked by your browser against integrity hashes, so that
+they cannot be modified unnoticed.
+
+The legal basis is Art. 6(1) lit. f GDPR. Our legitimate interest lies in
+offering the interactive features of this website with reliable and fast
+delivery of widely used libraries, without having to host and maintain them
+ourselves. You can prevent the connection by blocking cdn.jsdelivr.net in your
+browser; the pages remain readable, but the editors and the interactive
+features will not work.
+
+## 5. Routine erasure and blocking of personal data
 
 The data controller shall process and store the personal data of the data
 subject only for the period necessary to achieve the purpose of storage, or as
@@ -188,7 +222,7 @@ If the storage purpose is not applicable, or if a storage period prescribed by
 the European legislator or another competent legislator expires, the personal
 data are routinely blocked or erased in accordance with legal requirements.
 
-## 5. Rights of the data subject
+## 6. Rights of the data subject
 
 * **Right of confirmation**
 
@@ -400,7 +434,7 @@ data are routinely blocked or erased in accordance with legal requirements.
   If the data subject wishes to exercise the right to withdraw the consent, he
   or she may, at any time, contact any employee of the potassco project.
 
-## 6. Legal basis for the processing
+## 7. Legal basis for the processing
 
 Art. 6(1) lit. a GDPR serves as the legal basis for processing operations for
 which we obtain consent for a specific processing purpose. If the processing of
@@ -429,20 +463,20 @@ specifically mentioned by the European legislator. He considered that a
 legitimate interest could be assumed if the data subject is a client of the
 controller (Recital 47 Sentence 2 GDPR).
 
-## 7. The legitimate interests pursued by the controller or by a third party
+## 8. The legitimate interests pursued by the controller or by a third party
 
 Where the processing of personal data is based on Article 6(1) lit. f GDPR our
 legitimate interest is to carry out our business in favor of the well-being of
 all our employees and the shareholders.
 
-## 8. Period for which the personal data will be stored
+## 9. Period for which the personal data will be stored
 
 The criteria used to determine the period of storage of personal data is the
 respective statutory retention period. After expiration of that period, the
 corresponding data is routinely deleted, as long as it is no longer necessary
 for the fulfillment of the contract or the initiation of a contract.
 
-## 9. Provision of personal data as statutory or contractual requirement; Requirement necessary to enter into a contract; Obligation of the data subject to provide the personal data; possible consequences of failure to provide such data
+## 10. Provision of personal data as statutory or contractual requirement; Requirement necessary to enter into a contract; Obligation of the data subject to provide the personal data; possible consequences of failure to provide such data
 
 We clarify that the provision of personal data is partly required by law (e.g.
 tax regulations) or can also result from contractual provisions (e.g.
@@ -458,7 +492,7 @@ data is required by law or contract or is necessary for the conclusion of the
 contract, whether there is an obligation to provide the personal data and the
 consequences of non-provision of the personal data.
 
-## 10. Existence of automated decision-making
+## 11. Existence of automated decision-making
 
 As a responsible company, we do not use automatic decision-making or profiling.
 
@@ -469,6 +503,9 @@ Lawyers][law] from WILDE BEUGER SOLMECKE, Cologne.
 [ppg]: https://dg-datenschutz.de/services/external-data-protection-officer/?lang=en
 [law]: https://www.wbs-law.de/eng/
 [pages]: https://pages.github.com/
+[jsdelivr]: https://www.jsdelivr.com/
+[jsdelivr-privacy]: https://www.jsdelivr.com/terms/privacy-policy
+[demo]: /clingo/run/
 [vario]: https://www.variomedia.de/
 [potassco]: https://potassco.org/
 [generator]: https://dsgvo-muster-datenschutzerklaerung.dg-datenschutz.de/?lang=en
