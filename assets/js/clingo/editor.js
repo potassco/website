@@ -63,15 +63,14 @@ export class Editor {
 
   /** Replaces all files. */
   load(files) {
-    for (const entry of this.entries) {
-      entry.tab.remove();
-      entry.session.destroy();
-    }
+    const old = this.entries;
     this.entries = [];
-    this.active = null;
+    for (const entry of old) entry.tab.remove();
     for (const file of files) this.#add(file);
     if (this.entries.length === 0) this.#add({ name: "untitled.lp", content: "" });
+    // Switch to the new session before destroying the one Ace shows.
     this.activate(this.entries[0]);
+    for (const entry of old) entry.session.destroy();
   }
 
   /** The files as {name, type, content}, in tab order. */

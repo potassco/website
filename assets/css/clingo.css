@@ -124,10 +124,12 @@
 
 /* Editor with file tabs */
 
+/* No overflow: hidden or rounded bottom corners here: clipping Ace makes
+   Firefox flash the editor black when it redraws. */
 .pg-editor-panel {
   border: 1px solid var(--pg-border);
-  border-radius: var(--pg-radius);
-  overflow: hidden;
+  border-radius: var(--pg-radius) var(--pg-radius) 0 0;
+  background: #fff;
 }
 
 .pg-editor-panel.pg-dropping {
@@ -137,6 +139,7 @@
 
 .pg-tabbar {
   display: flex;
+  border-radius: var(--pg-radius) var(--pg-radius) 0 0;
   align-items: stretch;
   background: var(--pg-surface);
   border-bottom: 1px solid var(--pg-border);
