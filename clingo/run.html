@@ -144,8 +144,11 @@ permalink: /clingo/run/
       </label>
       <form method="dialog"><button class="pg-button">Close</button></form>
     </div>
-    <input type="search" id="pg-options-search" spellcheck="false" autocomplete="off"
-      placeholder="Search, for example: models, heuristic, --const" aria-label="Search options">
+    <div class="pg-search">
+      <input type="search" id="pg-options-search" spellcheck="false" autocomplete="off"
+        placeholder="Search, for example: models, heuristic, --const" aria-label="Search options">
+      <button type="button" class="pg-search-clear" id="pg-options-clear" title="Clear the search" aria-label="Clear the search" hidden>×</button>
+    </div>
     <div class="pg-options-list" id="pg-options-list"></div>
   </dialog>
 

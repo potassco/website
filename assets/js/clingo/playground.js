@@ -434,7 +434,17 @@ const showOptions = (sections) => {
     if (rows.length > 0) parts.push(h("h3", {}, section.name), ...rows);
   }
   optionsList.replaceChildren(
-    ...(parts.length > 0 ? parts : [h("p", { class: "pg-options-message" }, "No option matches your search.")]),
+    ...(parts.length > 0
+      ? parts
+      : [
+          h(
+            "p",
+            { class: "pg-options-message" },
+            optionsLevel.value === "3"
+              ? "No option matches your search."
+              : "No option matches your search here; choose “all options” to search all of them.",
+          ),
+        ]),
   );
 };
 
@@ -458,9 +468,20 @@ $("pg-browse-options").addEventListener("click", () => {
   optionsDialog.showModal();
   optionsSearch.focus();
   optionsSearch.select();
+  optionsClear.hidden = optionsSearch.value === "";
   refreshOptions();
 });
-optionsSearch.addEventListener("input", refreshOptions);
+const optionsClear = $("pg-options-clear");
+optionsSearch.addEventListener("input", () => {
+  optionsClear.hidden = optionsSearch.value === "";
+  refreshOptions();
+});
+optionsClear.addEventListener("click", () => {
+  optionsSearch.value = "";
+  optionsClear.hidden = true;
+  optionsSearch.focus();
+  refreshOptions();
+});
 optionsLevel.addEventListener("change", refreshOptions);
 // Enter adds the first match, so searching and adding needs no mouse.
 optionsSearch.addEventListener("keydown", (e) => {

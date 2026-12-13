@@ -421,10 +421,40 @@
   margin: 0;
 }
 
+.pg-search {
+  position: relative;
+}
+
 .pg-options-dialog input[type="search"] {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.35rem 0.5rem;
+  padding: 0.35rem 2rem 0.35rem 0.5rem;
+}
+
+/* Our own clear button instead of the one only some browsers draw. */
+.pg-options-dialog input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pg-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  transform: translateY(-50%);
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--pg-muted);
+  font-size: 1.2em;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.pg-search-clear:hover {
+  background: var(--pg-surface);
+  color: var(--text-color);
 }
 
 .pg-options-list {
