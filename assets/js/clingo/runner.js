@@ -21,7 +21,9 @@
  *
  * Events emitted by ClingoRunner:
  *
- *     "state"   detail: "starting" | "ready" | "running" | "error"
+ *     "state"   detail: "starting" | "slow" | "ready" | "running" | "error";
+ *               "slow" means that starting takes unusually long, for
+ *               example because a download stalls; a run then restarts it
  *     "start"   detail: the job passed to run(), just before it is sent
  *     "output"  detail: {stream: "stdout"|"stderr", text}
  *     "done"    detail: {job, status: "exit"|"stopped"|"crashed"}, once
@@ -35,20 +37,33 @@ export const WORKER_URLS = {
   python: new URL("./pyworker.js", import.meta.url),
 };
 
+/** After how many ms starting counts as slow; Python downloads a lot. */
+export const SLOW_START = { clingo: 20000, python: 120000 };
+
 const defaultCreateWorker = (python) =>
   python
     ? new Worker(WORKER_URLS.python, { type: "module" })
     : new Worker(WORKER_URLS.clingo);
+
+const defaultWhenSlow = (callback, python) => {
+  const timer = setTimeout(callback, python ? SLOW_START.python : SLOW_START.clingo);
+  return () => clearTimeout(timer);
+};
 
 export class ClingoRunner extends EventTarget {
   /**
    * @param {object} [options]
    * @param {(python: boolean) => Worker} [options.createWorker] - Creates
    *   a worker; tests pass a fake here.
+   * @param {(callback: () => void, python: boolean) => () => void}
+   *   [options.whenSlow] - Calls back when a start takes long; returns a
+   *   function that cancels it. Tests pass a fake here.
    */
-  constructor({ createWorker = defaultCreateWorker } = {}) {
+  constructor({ createWorker = defaultCreateWorker, whenSlow = defaultWhenSlow } = {}) {
     super();
     this.createWorker = createWorker;
+    this.whenSlow = whenSlow;
+    this.cancelSlow = () => {};
     this.worker = null;
     this.workerPython = false;
     this.state = "error";
@@ -105,6 +120,7 @@ export class ClingoRunner extends EventTarget {
       this.worker === null ||
       this.workerPython !== python ||
       this.state === "running" ||
+      this.state === "slow" ||
       this.state === "error"
     ) {
       this.#spawn();
@@ -165,6 +181,10 @@ export class ClingoRunner extends EventTarget {
     this.worker = worker;
     this.workerPython = python;
     this.#setState("starting");
+    this.cancelSlow();
+    this.cancelSlow = this.whenSlow(() => {
+      if (this.worker === worker && this.state === "starting") this.#setState("slow");
+    }, python);
     // Messages from a worker that has been replaced are ignored.
     worker.onmessage = (e) => this.worker === worker && this.#receive(e.data);
     worker.onerror = (e) => {
@@ -175,6 +195,7 @@ export class ClingoRunner extends EventTarget {
   }
 
   #fail(message) {
+    this.cancelSlow();
     this.worker?.terminate();
     this.worker = null;
     this.#output("stderr", `clingo crashed: ${message}`);
@@ -188,6 +209,7 @@ export class ClingoRunner extends EventTarget {
         this.worker.postMessage({ type: "init" });
         break;
       case "init":
+        this.cancelSlow();
         this.#setState("ready");
         this.#flush();
         break;

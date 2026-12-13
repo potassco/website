@@ -696,6 +696,9 @@ const STATUS = {
     runner.python
       ? "Starting clingo with Python… The first start downloads Python and can take a while."
       : "Starting clingo…",
+  slow: () =>
+    `Starting clingo${runner.python ? " with Python" : ""} takes unusually long; ` +
+    "check your connection and press Run to try again.",
   running: () => "Running…",
   error: () => "clingo could not be started; press Run to try again.",
 };
@@ -717,7 +720,11 @@ const startRun = () => {
 runner.addEventListener("state", (e) => {
   const state = e.detail;
   // Keep the result of the last run visible while the next worker starts.
-  if (state === "running" || state === "error" || (state === "starting" && runner.pending)) {
+  if (
+    state === "running" ||
+    state === "error" ||
+    ((state === "starting" || state === "slow") && runner.pending)
+  ) {
     statusText.textContent = STATUS[state]();
   }
   runButton.classList.toggle("pg-busy", state === "running" || runner.pending !== null);

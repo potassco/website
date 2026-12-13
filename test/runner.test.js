@@ -2,7 +2,7 @@
 //
 // The fuzz test lets fast-check generate random sequences of user actions
 // (run, stop, python toggle) interleaved with worker messages arriving in random
-// order, worker crashes, and failed start-ups, and checks after every step
+// order, worker crashes, failed and slow start-ups, and checks after every step
 // that the runner obeys the protocol.
 
 import { test } from "node:test";
@@ -24,6 +24,21 @@ class World {
     this.workers = [];
     this.queue = [];
     this.initFails = initFails;
+    // Callbacks for starts that take long, until cancelled.
+    this.slow = new Set();
+  }
+
+  whenSlow = (callback) => {
+    this.slow.add(callback);
+    return () => this.slow.delete(callback);
+  };
+
+  /** Lets the time for a slow start pass. */
+  timePasses() {
+    for (const callback of [...this.slow]) {
+      this.slow.delete(callback);
+      callback();
+    }
   }
 
   createWorker = (python) => {
@@ -111,7 +126,7 @@ const file = (python) =>
 
 test("a run goes through start-up, run and restart", () => {
   const world = new World();
-  const runner = new ClingoRunner({ createWorker: world.createWorker });
+  const runner = new ClingoRunner({ createWorker: world.createWorker, whenSlow: world.whenSlow });
   const seen = observe(runner);
   runner.start();
   runner.run({ args: ["0"], files: [file(false)] });
@@ -130,7 +145,7 @@ test("a run goes through start-up, run and restart", () => {
 
 test("python files switch to the python worker", () => {
   const world = new World();
-  const runner = new ClingoRunner({ createWorker: world.createWorker });
+  const runner = new ClingoRunner({ createWorker: world.createWorker, whenSlow: world.whenSlow });
   runner.start();
   world.drain();
   runner.run({ args: [], files: [file(true)] });
@@ -142,7 +157,7 @@ test("python files switch to the python worker", () => {
 
 test("a crashed worker is replaced on the next run", () => {
   const world = new World();
-  const runner = new ClingoRunner({ createWorker: world.createWorker });
+  const runner = new ClingoRunner({ createWorker: world.createWorker, whenSlow: world.whenSlow });
   const seen = observe(runner);
   runner.run({ args: [], files: [file(false)] });
   world.deliver(0); // ready
@@ -153,6 +168,26 @@ test("a crashed worker is replaced on the next run", () => {
   runner.run({ args: [], files: [file(false)] });
   world.drain();
   assert.equal(world.workers[1].runs.length, 1);
+});
+
+test("running after a slow start starts clingo again", () => {
+  const world = new World();
+  const runner = new ClingoRunner({ createWorker: world.createWorker, whenSlow: world.whenSlow });
+  const seen = observe(runner);
+  runner.run({ args: ["a"], files: [file(false)] });
+  // The first worker never answers.
+  world.queue.length = 0;
+  world.timePasses();
+  assert.equal(runner.state, "slow");
+  // Running again before the start is slow would just wait; now it restarts.
+  runner.run({ args: ["b"], files: [file(false)] });
+  assert.ok(world.workers[0].terminated);
+  world.drain();
+  assert.deepEqual(world.workers[1].runs.map((r) => r.args), [["b"]]);
+  assert.deepEqual(seen.states.slice(0, 3), ["starting", "slow", "starting"]);
+  // A start that finished in time does not become slow later.
+  world.timePasses();
+  assert.equal(runner.state, "ready");
 });
 
 const action = fc.oneof(
@@ -168,6 +203,7 @@ const action = fc.oneof(
   fc.record({ kind: fc.constant("deliver"), index: fc.nat() }),
   fc.record({ kind: fc.constant("deliver"), index: fc.nat() }),
   fc.record({ kind: fc.constant("crash"), index: fc.nat() }),
+  fc.record({ kind: fc.constant("time") }),
 );
 
 test("fuzz: the runner follows the protocol whatever happens", () =>
@@ -180,7 +216,7 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
         const world = new World({
           initFails: (w) => w.id % 4 === 3 && failSeed(w.id),
         });
-        const runner = new ClingoRunner({ createWorker: world.createWorker });
+        const runner = new ClingoRunner({ createWorker: world.createWorker, whenSlow: world.whenSlow });
         const seen = observe(runner);
         const submitted = [];
         // Python mode the runner should use if a job does not say.
@@ -235,6 +271,8 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
             if (runner.stop()) stopped = submitted.length;
           } else if (a.kind === "deliver" && world.queue.length > 0) {
             world.deliver(a.index % world.queue.length);
+          } else if (a.kind === "time") {
+            world.timePasses();
           } else if (a.kind === "crash" && world.workers.length > 0) {
             world.crash(world.workers[a.index % world.workers.length]);
           }
@@ -263,7 +301,7 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
 
 test("stop ends a running job and keeps the runner usable", () => {
   const world = new World();
-  const runner = new ClingoRunner({ createWorker: world.createWorker });
+  const runner = new ClingoRunner({ createWorker: world.createWorker, whenSlow: world.whenSlow });
   const seen = observe(runner);
   assert.equal(runner.stop(), false);
   runner.run({ args: [], files: [file(false)] });
