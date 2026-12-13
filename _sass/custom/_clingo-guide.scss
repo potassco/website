@@ -1,0 +1,129 @@
+// The guide's runnable code blocks (assets/js/clingo/guide.js) and their
+// option dialog; the list of options in the dialog is styled by
+// assets/css/clingo-options.css.
+
+.asciidoc-content {
+  .ace_editor {
+    border-left: 4px solid var(--green-color);
+    border-radius: 0 4px 4px 0;
+    margin: 1em 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    font-size: 16px !important;
+  }
+
+  .ace_editor .ace_gutter {
+    background: #f7f7f7;
+    border-right: 1px solid #e8e8e8;
+    color: #666;
+    font-size: 16px !important;
+  }
+
+  .clingo-run-button {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 10;
+    width: 24px;
+    height: 24px;
+  }
+
+  .clingo-settings-button {
+    position: absolute;
+    top: 8px;
+    right: 35px;
+    z-index: 10;
+    width: 24px;
+    height: 24px;
+  }
+
+  .button--loading::after {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border: 4px solid transparent;
+    border-top-color: #999;
+    border-radius: 50%;
+    animation: button-loading-spinner 1s ease infinite;
+  }
+
+  .clingo-output {
+    margin-top: 12px;
+    margin-bottom: 2rem;
+    padding: 8px;
+    border: 1px solid #ccc;
+    background: #f9f9f9;
+    white-space: pre-wrap;
+    font-family: monospace;
+    display: none;
+  }
+}
+
+@keyframes button-loading-spinner {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+// The guide's dialog for a code block's command line options.
+.clingo-settings {
+  width: min(48rem, calc(100vw - 2rem));
+  height: min(40rem, calc(100vh - 2rem));
+  box-sizing: border-box;
+  flex-direction: column;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+
+  &[open] {
+    display: flex;
+  }
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.2rem;
+  }
+
+  // Only the option field; the search field below has its own style.
+  #clingo-options-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.4rem 0.5rem;
+    font-family: var(--mono-font);
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0.4rem 0 0.8rem;
+    color: var(--muted-color);
+    font-size: 0.9rem;
+  }
+}
+
+.clingo-settings-buttons {
+  display: flex;
+  margin-top: 0.8rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
+
+  button {
+    padding: 0.3rem 0.9rem;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  #clingo-settings-save {
+    background: $brand-color;
+    border: 1px solid $brand-color;
+    border-radius: 4px;
+    color: #fff;
+  }
+}

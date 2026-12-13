@@ -15,16 +15,11 @@
   --navy-color-rgb: 3, 12, 62;
   --green-color: #9da322;
   --green-color-rgb: 157, 163, 34;
-}
-
-table.trophy {
-  margin-bottom: 2em;
-  width: 100%;
-}
-
-table.trophy td {
-  padding-right: 2ex;
-  padding-bottom: 1ex;
-  vertical-align: top;
+  // Lines, grey text, light backgrounds and code in the clingo demo, the
+  // guide's option dialog, and the list of options.
+  --border-color: #d0d7de;
+  --muted-color: #57606a;
+  --surface-color: #f6f8fa;
+  --mono-font: "Monaco", "Menlo", "Ubuntu Mono", "Consolas", "source-code-pro", monospace;
 }
 

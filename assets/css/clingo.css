@@ -6,11 +6,7 @@
 }
 
 .pg {
-  --pg-border: #d0d7de;
-  --pg-muted: #57606a;
-  --pg-surface: #f6f8fa;
   --pg-radius: 6px;
-  --pg-mono: "Monaco", "Menlo", "Ubuntu Mono", "Consolas", "source-code-pro", monospace;
   margin-bottom: 2rem;
 }
 
@@ -47,7 +43,7 @@
 }
 
 .pg-hint {
-  color: var(--pg-muted);
+  color: var(--muted-color);
   font-size: 0.85em;
 }
 
@@ -56,7 +52,7 @@
   max-width: 100%;
   font: inherit;
   padding: 0.25rem 0.4rem;
-  border: 1px solid var(--pg-border);
+  border: 1px solid var(--border-color);
   border-radius: var(--pg-radius);
   background: #fff;
 }
@@ -66,9 +62,9 @@
 .pg-button {
   font: inherit;
   padding: 0.3rem 0.8rem;
-  border: 1px solid var(--pg-border);
+  border: 1px solid var(--border-color);
   border-radius: var(--pg-radius);
-  background: var(--pg-surface);
+  background: var(--surface-color);
   color: var(--text-color);
   cursor: pointer;
 }
@@ -127,7 +123,7 @@
 /* No overflow: hidden or rounded bottom corners here: clipping Ace makes
    Firefox flash the editor black when it redraws. */
 .pg-editor-panel {
-  border: 1px solid var(--pg-border);
+  border: 1px solid var(--border-color);
   border-radius: var(--pg-radius) var(--pg-radius) 0 0;
   background: #fff;
 }
@@ -141,8 +137,8 @@
   display: flex;
   border-radius: var(--pg-radius) var(--pg-radius) 0 0;
   align-items: stretch;
-  background: var(--pg-surface);
-  border-bottom: 1px solid var(--pg-border);
+  background: var(--surface-color);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .pg-tabs {
@@ -155,10 +151,10 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.35rem 0.4rem 0.35rem 0.8rem;
-  border-right: 1px solid var(--pg-border);
-  font-family: var(--pg-mono);
+  border-right: 1px solid var(--border-color);
+  font-family: var(--mono-font);
   font-size: 0.85em;
-  color: var(--pg-muted);
+  color: var(--muted-color);
   cursor: pointer;
   user-select: none;
 }
@@ -191,7 +187,7 @@
 .pg-new-file {
   border: 0;
   background: none;
-  color: var(--pg-muted);
+  color: var(--muted-color);
   cursor: pointer;
   border-radius: 4px;
   line-height: 1;
@@ -220,7 +216,7 @@
 }
 
 .pg-editor {
-  font: 13px/1.4 var(--pg-mono);
+  font: 13px/1.4 var(--mono-font);
 }
 
 /* Messages from the last run, see editor.js */
@@ -250,7 +246,7 @@
 
 .pg-more summary {
   cursor: pointer;
-  color: var(--pg-muted);
+  color: var(--muted-color);
   width: fit-content;
 }
 
@@ -275,7 +271,7 @@
 .pg-extra input {
   flex: 1;
   min-width: 0;
-  font-family: var(--pg-mono) !important;
+  font-family: var(--mono-font) !important;
   font-size: 0.9em !important;
 }
 
@@ -290,17 +286,17 @@
 }
 
 .pg-status {
-  color: var(--pg-muted);
+  color: var(--muted-color);
 }
 
 .pg-command-line {
   margin: 0.5rem 0 0;
   font-size: 0.85em;
-  color: var(--pg-muted);
+  color: var(--muted-color);
 }
 
 .pg-command-line code {
-  font-family: var(--pg-mono);
+  font-family: var(--mono-font);
   overflow-wrap: anywhere;
 }
 
@@ -310,10 +306,10 @@
   min-height: 4rem;
   max-height: 32rem;
   overflow: auto;
-  border: 1px solid var(--pg-border);
+  border: 1px solid var(--border-color);
   border-radius: var(--pg-radius);
-  background: var(--pg-surface);
-  font: 12px/1.45 var(--pg-mono);
+  background: var(--surface-color);
+  font: 12px/1.45 var(--mono-font);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -324,7 +320,7 @@
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.5rem;
-  color: var(--pg-muted);
+  color: var(--muted-color);
   font-size: 0.9em;
 }
 
@@ -337,14 +333,14 @@
   padding: 0 0.3em;
   margin-left: 0.3em;
   border-radius: 3px;
-  background: var(--pg-border);
+  background: var(--border-color);
   color: var(--text-color);
   font: inherit;
   cursor: pointer;
 }
 
 .pg-output-skipped {
-  color: var(--pg-muted);
+  color: var(--muted-color);
   font-style: italic;
 }
 
@@ -372,7 +368,7 @@
 .pg-dialog {
   min-width: min(26rem, 90vw);
   padding: 1.2rem;
-  border: 1px solid var(--pg-border);
+  border: 1px solid var(--border-color);
   border-radius: var(--pg-radius);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
@@ -410,7 +406,7 @@
 }
 
 .pg-options-dialog input[type="text"] {
-  font-family: var(--pg-mono);
+  font-family: var(--mono-font);
 }
 
 .pg-options-dialog .pg-hint {
