@@ -265,10 +265,14 @@ workspaceSelect.addEventListener("change", async () => {
   } else if (kind === "saved") {
     const ws = Store.get(name);
     if (ws) open({ kind: "saved", name }, ws);
-  } else if (kind === "empty") {
-    open({ kind: "new", name: "" }, { options: [], files: [] });
   }
   updateWorkspaceControls();
+});
+
+$("pg-new").addEventListener("click", async () => {
+  if (!(await mayDiscard())) return;
+  save();
+  open({ kind: "new", name: "" }, { options: [], files: [] });
 });
 
 $("pg-save-as").addEventListener("click", async () => {

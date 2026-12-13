@@ -11,10 +11,9 @@ permalink: /clingo/run/
     <label class="pg-field">
       Workspace
       <select id="pg-workspace">
-        <option id="pg-current" value="current" hidden>Unsaved workspace</option>
+        <option id="pg-current" value="current" hidden>New workspace</option>
         <optgroup id="pg-saved" label="Saved in this browser" hidden></optgroup>
         <optgroup label="Examples">
-          <option value="empty">Empty</option>
           <option value="example:harry-and-sally.lp">Harry and Sally</option>
           <option value="example:flying-birds.lp">Flying Birds</option>
           <option value="example:graph-coloring.lp">Graph Coloring</option>
@@ -33,6 +32,7 @@ permalink: /clingo/run/
         </optgroup>
       </select>
     </label>
+    <button type="button" class="pg-button" id="pg-new" title="Start with an empty workspace">New</button>
     <button type="button" class="pg-button" id="pg-save-as">Save as…</button>
     <button type="button" class="pg-button" id="pg-delete">Delete</button>
     <span class="pg-hint" id="pg-saved-hint"></span>
@@ -109,9 +109,8 @@ permalink: /clingo/run/
       <input type="text" id="pg-extra-options" spellcheck="false" autocomplete="off" placeholder="for example: 3 --heuristic=Domain">
     </label>
     <p class="pg-hint">
-      Additional options are stored with the workspace; examples can set them
-      with a line <code>%%% Options: …</code>. See <code>clingo --help</code>
-      for all options.
+      Additional options are stored with the workspace. See
+      <code>clingo --help</code> for all options.
     </p>
   </details>
 

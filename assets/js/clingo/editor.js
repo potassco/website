@@ -11,9 +11,8 @@ import { fileType, uniqueName } from "./workspace.js";
 
 const EDITOR_OPTIONS = { useSoftTabs: true, tabSize: 4 };
 
-// Ace's annotation type for clingo's message severities; clingo's "info"
-// messages (undefined atoms, undefined operations) are usually mistakes.
-const ANNOTATION = { error: "error", warning: "warning", info: "warning" };
+// Ace's gutter icon for each message severity.
+const ANNOTATION = { error: "error", warning: "warning", info: "info" };
 
 export class Editor {
   /**
@@ -29,7 +28,13 @@ export class Editor {
     this.tabList = tabs;
     this.onChange = onChange;
     this.confirmRemove = confirmRemove;
-    /** @type {{name: string, type: string, session: object, tab: HTMLElement, marks: number[]}[]} */
+    /**
+     * The files. `marks` are the messages of the last run shown in the
+     * file: {id, range, text} with the marker id and a range that moves
+     * along when the text is edited.
+     *
+     * @type {{name: string, type: string, session: object, tab: HTMLElement, marks: object[]}[]}
+     */
     this.entries = [];
     this.active = null;
     this.Range = ace.require("ace/range").Range;
@@ -42,6 +47,12 @@ export class Editor {
       maxLines: 30,
       autoScrollEditorIntoView: true,
       showPrintMargin: false,
+    });
+    // Show a message when the mouse is over the text it is about.
+    this.ace.on("mousemove", (e) => {
+      const pos = e.getDocumentPosition();
+      const mark = this.active?.marks.find((m) => m.range.contains(pos.row, pos.column));
+      this.ace.container.title = mark?.text ?? "";
     });
   }
 
@@ -118,9 +129,11 @@ export class Editor {
     const session = ace.createEditSession(content);
     const entry = { name, type: fileType(name, type), session, tab: null, marks: [] };
     session.setOptions({ ...EDITOR_OPTIONS, mode: `ace/mode/${entry.type}` });
+    // Messages of the last run stay until the next run; Ace moves the
+    // gutter icons along with edits, and the marked ranges are anchored.
     session.on("change", () => {
-      // Messages from the last run no longer match the text.
-      this.#clearMarks(entry);
+      // The anchors are updated after this listener runs.
+      if (entry.marks.length > 0) queueMicrotask(() => this.#syncAnnotations(entry));
       this.onChange();
     });
 
@@ -259,14 +272,6 @@ export class Editor {
     this.clearMessages();
     for (const entry of this.entries) {
       const own = messages.filter((m) => m.entry === entry);
-      entry.session.setAnnotations(
-        own.map((m) => ({
-          row: m.line - 1,
-          column: m.column - 1,
-          text: m.message,
-          type: ANNOTATION[m.severity] ?? "info",
-        })),
-      );
       for (const m of own) {
         const whole = m.endLine === m.line && m.endColumn <= m.column;
         const range = new this.Range(
@@ -275,12 +280,30 @@ export class Editor {
           m.endLine - 1,
           whole ? Infinity : m.endColumn - 1,
         );
-        const kind = ANNOTATION[m.severity] === "error" ? "error" : "warning";
-        entry.marks.push(
-          entry.session.addMarker(range, `pg-mark pg-mark--${kind}`, whole ? "fullLine" : "text"),
+        const doc = entry.session.getDocument();
+        range.start = doc.createAnchor(range.start);
+        range.end = doc.createAnchor(range.end);
+        const id = entry.session.addMarker(
+          range,
+          `pg-mark pg-mark--${ANNOTATION[m.severity] ?? "info"}`,
+          whole ? "fullLine" : "text",
         );
+        entry.marks.push({ id, range, text: m.message, type: ANNOTATION[m.severity] ?? "info" });
       }
+      this.#syncAnnotations(entry);
     }
+  }
+
+  /** Puts the gutter icons where the (anchored) marked ranges are now. */
+  #syncAnnotations(entry) {
+    entry.session.setAnnotations(
+      entry.marks.map(({ range, text, type }) => ({
+        row: range.start.row,
+        column: range.start.column,
+        text,
+        type,
+      })),
+    );
   }
 
   clearMessages() {
@@ -289,7 +312,11 @@ export class Editor {
 
   #clearMarks(entry) {
     if (entry.marks.length === 0 && entry.session.getAnnotations().length === 0) return;
-    for (const id of entry.marks) entry.session.removeMarker(id);
+    for (const { id, range } of entry.marks) {
+      entry.session.removeMarker(id);
+      range.start.detach();
+      range.end.detach();
+    }
     entry.marks = [];
     entry.session.clearAnnotations();
   }
