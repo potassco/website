@@ -11,7 +11,7 @@ build step.
 | `workspace.js` | Workspace data: file types, names, stored formats, zip entries. |
 | `diagnostics.js` | Finds error locations in clingo's and Python's messages. |
 | `dom.js` | `h()`, a small helper to create elements. |
-| `guide.js` | Turns `.clingo-code` blocks of the guide into runnable editors. |
+| `guide.js` | Turns `.clingo-code` blocks of the guide into runnable editors; while a block runs, its ▶ becomes ■ to stop it, and a run is stopped after 1,000 output lines. |
 | `runner.js` | Runs jobs in a worker; shared by both pages. |
 | `worker.js` | Worker with plain clingo (WebAssembly). |
 | `pyworker.js` | Worker with clingo's Python package in Pyodide. |

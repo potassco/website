@@ -5,6 +5,10 @@
  * and a settings button; the output is shown below the block. A first line
  * "%%% OPTIONS: ..." sets the block's command line options.
  *
+ * The blocks are meant for small programs, so there are only safety rails:
+ * while a block runs, its run button stops it, and a run that prints too
+ * much is stopped with a pointer to the online demo.
+ *
  * Expects the global `ace` editor and the settings dialog from
  * _layouts/asciidoc.html.
  */
@@ -15,6 +19,19 @@ import { ClingoRunner } from "./runner.js";
 
 const runner = new ClingoRunner();
 const blocks = [];
+
+/** A run is stopped after this many output lines. */
+const MAX_LINES = 1000;
+/** Longer lines are cut. */
+const MAX_LINE_LENGTH = 2000;
+
+const RUN_LABEL = "Run this program (Ctrl+Enter)";
+const STOP_LABEL = "Stop the program";
+
+const setLabel = (button, label) => {
+  button.title = label;
+  button.setAttribute("aria-label", label);
+};
 
 /** The dialog for editing a block's options; shared by all blocks. */
 const settings = (() => {
@@ -69,10 +86,12 @@ const setupBlock = (element) => {
   const runButton = document.createElement("button");
   runButton.className = "clingo-run-button";
   runButton.textContent = "▶";
+  setLabel(runButton, RUN_LABEL);
 
   const settingsButton = document.createElement("button");
   settingsButton.className = "clingo-settings-button";
   settingsButton.textContent = "⚙";
+  setLabel(settingsButton, "Command line options");
 
   const output = document.createElement("div");
   output.className = "clingo-output";
@@ -82,7 +101,7 @@ const setupBlock = (element) => {
   element.after(output);
 
   const block = { editor, options, runButton, output };
-  const run = () =>
+  const run = () => {
     runner.run({
       block,
       args: block.options,
@@ -90,7 +109,14 @@ const setupBlock = (element) => {
       // Use the faster plain clingo unless the program contains Python.
       python: false,
     });
-  runButton.onclick = run;
+    updateButtons();
+  };
+  // While this block runs (or waits to run), its button stops it.
+  runButton.onclick = () => {
+    if (!isBusy(block)) return run();
+    runner.stop();
+    updateButtons();
+  };
   settingsButton.onclick = () => settings.open(block);
   element.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.ctrlKey) run();
@@ -100,22 +126,66 @@ const setupBlock = (element) => {
 
 // Output goes to the block whose job is running.
 let target = null;
+let lines = 0;
+
+/** Whether the block's program runs or waits for clingo to start. */
+const isBusy = (block) =>
+  runner.current?.block === block || runner.pending?.job.block === block;
+
+const note = (block, text) => {
+  const p = document.createElement("em");
+  p.textContent = text;
+  block.output.append(p, "\n");
+};
+
+/** Shows each block's run button as run, waiting or stop. */
+const updateButtons = () => {
+  for (const block of blocks) {
+    const running = runner.current?.block === block;
+    const waiting = !running && runner.pending?.job.block === block;
+    block.runButton.textContent = running ? "■" : waiting ? "" : "▶";
+    block.runButton.classList.toggle("button--loading", waiting);
+    setLabel(block.runButton, running || waiting ? STOP_LABEL : RUN_LABEL);
+  }
+};
+
 runner.addEventListener("start", (e) => {
   target = e.detail.block;
+  lines = 0;
   target.output.style.display = "block";
   target.output.textContent = "";
 });
 runner.addEventListener("output", (e) => {
-  target?.output.insertAdjacentHTML(
-    "beforeend",
-    `${ansiToHtml(e.detail.text)}\n`,
-  );
+  if (target === null) return;
+  const text = e.detail.text
+    .split("\n")
+    .slice(0, MAX_LINES - lines)
+    .map((line) =>
+      line.length > MAX_LINE_LENGTH
+        ? `${line.slice(0, MAX_LINE_LENGTH)} … (line cut)`
+        : line,
+    );
+  lines += text.length;
+  target.output.insertAdjacentHTML("beforeend", `${ansiToHtml(text.join("\n"))}\n`);
+  if (lines >= MAX_LINES) {
+    const block = target;
+    runner.stop();
+    note(block, `Stopped after ${MAX_LINES} lines of output. ` +
+      "The online demo at potassco.org/clingo/run/ handles larger runs.");
+  }
+});
+runner.addEventListener("done", (e) => {
+  if (e.detail.status === "stopped" && lines < MAX_LINES) note(e.detail.job.block, "Stopped.");
+  target = null;
 });
 runner.addEventListener("state", (e) => {
-  const busy = e.detail !== "ready" && e.detail !== "error";
-  for (const { runButton } of blocks) {
-    runButton.style.opacity = busy ? "60%" : "100%";
-    runButton.classList.toggle("button--loading", busy);
+  updateButtons();
+  // A run waits for a start that hangs: say so below its block.
+  const block = runner.pending?.job.block;
+  if (e.detail === "slow" && block) {
+    block.output.style.display = "block";
+    block.output.textContent = "";
+    note(block, "Starting clingo takes unusually long; check your connection and press ▶ to try again.");
   }
 });
 
