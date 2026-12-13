@@ -118,3 +118,68 @@ export const settingsToArgs = (settings) => {
   if (settings.project) args.push("--project");
   return args;
 };
+
+/** The settings used when a command line gives none. */
+export const DEFAULT_SETTINGS = Object.freeze({
+  reasoningMode: "default",
+  mode: "default",
+  convert: "no",
+  logLevel: "info",
+  profile: "off",
+  stats: false,
+  project: false,
+});
+
+const CHOICES = {
+  mode: ["parse", "rewrite", "default"],
+  convert: ["no", "text", "aspif", "reify", "smodels"],
+  logLevel: ["error", "warn", "info", "debug", "trace"],
+};
+
+/**
+ * Splits a command line into the settings of the demo and the remaining
+ * arguments; the inverse of settingsToArgs: for the settings `s`,
+ * argsToSettings(settingsToArgs(s)) gives `s` and no remaining arguments.
+ *
+ * @param {string[]} args
+ * @returns {{settings: object, rest: string[]}}
+ */
+export const argsToSettings = (args) => {
+  const settings = { ...DEFAULT_SETTINGS };
+  const rest = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    // Options with a value, given as "--mode=parse" or "--mode parse".
+    const valued = /^--(mode|convert|log-level)(?:=(.*))?$/.exec(arg);
+    if (valued) {
+      const key = valued[1] === "log-level" ? "logLevel" : valued[1];
+      const value = valued[2] ?? args[i + 1];
+      if (CHOICES[key].includes(value)) {
+        settings[key] = value;
+        if (valued[2] === undefined) i++;
+        continue;
+      }
+    }
+    if (arg === "--stats") settings.stats = true;
+    else if (arg === "--project") settings.project = true;
+    else if (arg === "--profile" || arg === "--profile=detailed") settings.profile = "detailed";
+    else if (arg === "--profile=compact") settings.profile = "compact";
+    else rest.push(arg);
+  }
+  // The reasoning modes are pairs of arguments, recognized only next to
+  // each other: in "--opt-mode=optN --models 0", the 0 belongs to --models.
+  const take = (first, second) => {
+    for (let i = 0; i + 1 < rest.length; i++) {
+      if (rest[i] === first && rest[i + 1] === second) {
+        rest.splice(i, 2);
+        return true;
+      }
+    }
+    return false;
+  };
+  if (take("--opt-mode=optN", "--enum-mode=brave")) settings.reasoningMode = "brave";
+  else if (take("--opt-mode=optN", "--enum-mode=cautious")) settings.reasoningMode = "cautious";
+  else if (take("--opt-mode=optN", "0")) settings.reasoningMode = "enumerate";
+  return { settings, rest };
+};
+

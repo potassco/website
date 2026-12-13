@@ -37,6 +37,8 @@ export class Editor {
      */
     this.entries = [];
     this.active = null;
+    // The file whose tab is being dragged.
+    this.dragged = null;
     this.Range = ace.require("ace/range").Range;
 
     this.ace = ace.edit(editor);
@@ -142,10 +144,39 @@ export class Editor {
         class: "pg-tab",
         role: "tab",
         tabindex: "-1",
-        title: "Double-click or press F2 to rename",
+        title: "Double-click or press F2 to rename; drag or press Shift+←/→ to move",
+        draggable: "true",
         onclick: () => this.activate(entry),
         ondblclick: () => this.rename(entry),
         onkeydown: (e) => this.#tabKey(e, entry),
+        ondragstart: (e) => {
+          this.dragged = entry;
+          e.dataTransfer.effectAllowed = "move";
+          // Firefox only starts dragging when some data is set.
+          e.dataTransfer.setData("text/plain", entry.name);
+        },
+        ondragover: (e) => {
+          if (this.dragged === null) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          const after = this.#dropsAfter(e, entry);
+          entry.tab.classList.toggle("pg-tab--drop-before", !after);
+          entry.tab.classList.toggle("pg-tab--drop-after", after);
+        },
+        ondragleave: () => entry.tab.classList.remove("pg-tab--drop-before", "pg-tab--drop-after"),
+        ondrop: (e) => {
+          if (this.dragged === null) return;
+          e.preventDefault();
+          const after = this.#dropsAfter(e, entry);
+          const dragged = this.dragged;
+          // Index among the other tabs, where the dragged one goes.
+          const others = this.entries.filter((x) => x !== dragged);
+          this.#move(dragged, others.indexOf(entry) + (after ? 1 : 0));
+        },
+        ondragend: () => {
+          this.dragged = null;
+          for (const x of this.entries) x.tab.classList.remove("pg-tab--drop-before", "pg-tab--drop-after");
+        },
       },
       h("span", { class: "pg-tab-name" }, name),
       h(
@@ -168,8 +199,31 @@ export class Editor {
     return entry;
   }
 
+  /** Whether a drop on a tab puts the dragged tab after it. */
+  #dropsAfter(event, entry) {
+    const box = entry.tab.getBoundingClientRect();
+    return event.clientX > box.left + box.width / 2;
+  }
+
+  /** Moves a file to position `index` among the files, in its tab too. */
+  #move(entry, index) {
+    const others = this.entries.filter((x) => x !== entry);
+    const i = Math.max(0, Math.min(index, others.length));
+    others.splice(i, 0, entry);
+    if (others.every((x, j) => x === this.entries[j])) return;
+    this.entries = others;
+    this.tabList.replaceChildren(...this.entries.map((x) => x.tab));
+    this.onChange();
+  }
+
   #tabKey(event, entry) {
     const i = this.entries.indexOf(entry);
+    if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      this.#move(entry, i + (event.key === "ArrowRight" ? 1 : -1));
+      entry.tab.focus();
+      event.preventDefault();
+      return;
+    }
     const go = (j) => {
       const next = this.entries[(j + this.entries.length) % this.entries.length];
       this.activate(next, false);
@@ -206,6 +260,8 @@ export class Editor {
       size: String(Math.max(entry.name.length, 8)),
     });
     label.replaceChildren(input);
+    // Otherwise selecting text in the field with the mouse drags the tab.
+    entry.tab.draggable = false;
     input.focus();
     // Select the name without the extension, like file managers do.
     const dot = entry.name.lastIndexOf(".");
@@ -228,6 +284,7 @@ export class Editor {
         this.onChange();
       }
       label.textContent = entry.name;
+      entry.tab.draggable = true;
       this.ace.focus();
     };
     input.addEventListener("blur", () => finish(true));

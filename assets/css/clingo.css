@@ -173,6 +173,15 @@
   box-shadow: inset 0 -2px 0 var(--blue-color);
 }
 
+/* Where a dragged tab will go */
+.pg-tab--drop-before {
+  box-shadow: inset 2px 0 0 var(--blue-color);
+}
+
+.pg-tab--drop-after {
+  box-shadow: inset -2px 0 0 var(--blue-color);
+}
+
 .pg-tab-input {
   font: inherit;
   padding: 0 0.2rem;

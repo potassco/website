@@ -7,6 +7,8 @@
  *      files: [{name: "instance.lp", type: "clingo", content: "..."}]}
  */
 
+import { formatOptions, parseOptions } from "./options.js";
+
 /**
  * Whether a file name has one of the extensions the demo works with:
  * ".lp" for clingo programs and ".py" for Python code.
@@ -126,4 +128,55 @@ export const addFiles = (files, added) => {
     }
   }
   return result;
+};
+
+/**
+ * The file in a downloaded zip archive that describes the workspace, so
+ * that uploading the archive restores it. It is meant to be easy to read:
+ *
+ *     files: instance.lp encoding.lp
+ *     options: --opt-mode=optN 0 --stats
+ *
+ * "files" gives the order of the files (the order of the tabs, which is
+ * also the order clingo reads them in) and "options" the command line.
+ * Lines starting with "#" and unknown keys are ignored.
+ */
+export const WORKSPACE_FILE = "workspace.txt";
+
+/**
+ * @param {{files: string[], options: string[]}} meta
+ * @returns {string}
+ */
+export const formatWorkspaceFile = ({ files, options }) =>
+  `files: ${formatOptions(files)}\noptions: ${formatOptions(options)}\n`;
+
+/**
+ * @param {string} text
+ * @returns {{files: string[]|null, options: string[]|null}} null for
+ *   keys that are missing.
+ */
+export const parseWorkspaceFile = (text) => {
+  const meta = { files: null, options: null };
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^\s*(files|options)\s*:(.*)$/i.exec(line);
+    if (match) meta[match[1].toLowerCase()] = parseOptions(match[2]);
+  }
+  return meta;
+};
+
+/**
+ * Sorts files into the order given by names; files not named keep their
+ * order and come last.
+ *
+ * @template {{name: string}} T
+ * @param {T[]} files
+ * @param {string[]} names
+ * @returns {T[]}
+ */
+export const orderFiles = (files, names) => {
+  const rank = (file) => {
+    const i = names.indexOf(file.name);
+    return i < 0 ? names.length : i;
+  };
+  return [...files].sort((a, b) => rank(a) - rank(b));
 };

@@ -92,5 +92,14 @@ the other modules so that it can be tested.
 - Files are named `.lp` (clingo) or `.py` (Python), and the type follows the
   extension. Renaming to another extension keeps the file's type, and uploads
   skip other files.
+- A workspace's options are one command line: the choices made with the
+  controls plus the additional options. Opening a workspace splits it again
+  (`argsToSettings` in `options.js`), so examples and saved workspaces bring
+  their own settings.
+- Tabs can be dragged, or moved with Shift+←/→; their order is the order
+  clingo reads the files in.
+- Downloaded zips contain `workspace.txt` with the file order and the
+  options (`files: ...` and `options: ...` lines); uploading the zip
+  restores both.
 - After a run, messages that point into the files are marked in the editor
   and linked in the output.

@@ -7,12 +7,15 @@ import fc from "fast-check";
 
 import { locate, parseDiagnostics } from "../assets/js/clingo/diagnostics.js";
 import { appendOption, matchesQuery, optionInsert, parseHelp } from "../assets/js/clingo/help.js";
-import { settingsToArgs } from "../assets/js/clingo/options.js";
+import { argsToSettings, DEFAULT_SETTINGS, settingsToArgs } from "../assets/js/clingo/options.js";
 import {
   addFiles,
   fileName,
   fileType,
+  formatWorkspaceFile,
   isProgramFile,
+  orderFiles,
+  parseWorkspaceFile,
   normalizeWorkspace,
   uniqueName,
   zipEntryName,
@@ -290,4 +293,72 @@ test("searching options matches every word", () => {
   assert.ok(matchesQuery(option, "OPTIM  algorithm"));
   assert.ok(matchesQuery(option, "optn"));
   assert.ok(!matchesQuery(option, "optimization heuristic"));
+});
+
+const settingsArb = fc.record({
+  reasoningMode: fc.constantFrom("default", "enumerate", "brave", "cautious"),
+  mode: fc.constantFrom("default", "parse", "rewrite"),
+  convert: fc.constantFrom("no", "text", "aspif", "reify", "smodels"),
+  logLevel: fc.constantFrom("error", "warn", "info", "debug", "trace"),
+  profile: fc.constantFrom("off", "compact", "detailed"),
+  stats: fc.boolean(),
+  project: fc.boolean(),
+});
+
+// Arguments users type, including ones that look like settings.
+const argArb = fc.oneof(
+  fc.constantFrom("0", "3", "--models", "--stats=2", "--opt-mode=optN", "--mode", "--heuristic=Domain", "-c", "n=0"),
+  fc.string(),
+);
+
+test("fuzz: settings survive the trip through a command line", () =>
+  fc.assert(
+    fc.property(settingsArb, (settings) => {
+      assert.deepEqual(argsToSettings(settingsToArgs(settings)), { settings: { ...settings }, rest: [] });
+    }),
+    { numRuns },
+  ));
+
+test("fuzz: splitting a command line keeps its meaning and is stable", () =>
+  fc.assert(
+    fc.property(settingsArb, fc.array(argArb), (settings, typed) => {
+      const { settings: found, rest } = argsToSettings([...settingsToArgs(settings), ...typed]);
+      // Splitting what was split again gives the same.
+      assert.deepEqual(argsToSettings([...settingsToArgs(found), ...rest]), { settings: found, rest });
+      // Nothing is lost: every argument is either kept or a setting's.
+      const again = [...settingsToArgs(found), ...rest];
+      for (const arg of typed) assert.ok(again.includes(arg), arg);
+    }),
+    { numRuns },
+  ));
+
+test("command lines are split into settings and the rest", () => {
+  assert.deepEqual(argsToSettings(["--out-assign=dl/2"]), {
+    settings: DEFAULT_SETTINGS,
+    rest: ["--out-assign=dl/2"],
+  });
+  assert.deepEqual(argsToSettings(["--opt-mode=optN", "--models", "0", "--mode=parse", "--mode", "x"]), {
+    settings: { ...DEFAULT_SETTINGS, mode: "parse" },
+    rest: ["--opt-mode=optN", "--models", "0", "--mode", "x"],
+  });
+  assert.deepEqual(argsToSettings(["--stats", "--opt-mode=optN", "0"]).settings, {
+    ...DEFAULT_SETTINGS,
+    stats: true,
+    reasoningMode: "enumerate",
+  });
+});
+
+test("the workspace file is read back", () => {
+  const meta = { files: ["b.lp", "a.py"], options: ["--opt-mode=optN", "0", "--const", "n=3"] };
+  const text = formatWorkspaceFile(meta);
+  assert.equal(text, "files: b.lp a.py\noptions: --opt-mode=optN 0 --const n=3\n");
+  assert.deepEqual(parseWorkspaceFile(text), meta);
+  assert.deepEqual(parseWorkspaceFile("# a comment\r\nOptions:   --stats\nother: x"), {
+    files: null,
+    options: ["--stats"],
+  });
+  assert.deepEqual(
+    orderFiles([{ name: "a.lp" }, { name: "x.lp" }, { name: "b.lp" }], ["b.lp", "a.lp"]).map((f) => f.name),
+    ["b.lp", "a.lp", "x.lp"],
+  );
 });

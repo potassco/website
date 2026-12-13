@@ -1,7 +1,9 @@
 /**
  * The online demo at /clingo/run/.
  *
- * A workspace is a set of files plus extra clingo options. The workspace
+ * A workspace is a set of files plus clingo's options: those chosen with
+ * the controls and the additional ones, stored together as one command
+ * line (see argsToSettings in options.js). The workspace
  * being edited is kept in the browser's local storage, so it survives a
  * reload; workspaces saved under a name are updated as they are edited.
  * Examples are loaded from clingo/run/examples/.
@@ -14,10 +16,25 @@ import { locate, parseDiagnostics } from "./diagnostics.js";
 import { h } from "./dom.js";
 import { Editor } from "./editor.js";
 import { appendOption, matchesQuery, parseHelp } from "./help.js";
-import { extractOptions, formatOptions, parseOptions, settingsToArgs } from "./options.js";
+import {
+  argsToSettings,
+  extractOptions,
+  formatOptions,
+  parseOptions,
+  settingsToArgs,
+} from "./options.js";
 import { ClingoRunner, WORKER_URLS } from "./runner.js";
 import { needsPython, sanitizeFileName, splitInput } from "./tabs.js";
-import { addFiles, isProgramFile, normalizeWorkspace, zipEntryName } from "./workspace.js";
+import {
+  addFiles,
+  formatWorkspaceFile,
+  isProgramFile,
+  normalizeWorkspace,
+  orderFiles,
+  parseWorkspaceFile,
+  WORKSPACE_FILE,
+  zipEntryName,
+} from "./workspace.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,7 +46,8 @@ const DEFAULT_EXAMPLE = "harry-and-sally.lp";
 /**
  * Local storage: "workspace:<name>" holds a saved workspace as
  * {options, files}; "playground" holds the state of the page as
- * {source, workspace, settings}.
+ * {source, dirty, workspace}. Older versions stored the settings in the
+ * page state instead of the workspace.
  */
 const Store = {
   PREFIX: "workspace:",
@@ -159,7 +177,8 @@ const runner = new ClingoRunner();
 let source = { kind: "new", name: "" };
 // Whether an example or new workspace was changed since it was opened.
 let dirty = false;
-let options = [];
+// The options from the "Additional options" field.
+let extra = [];
 
 const editor = new Editor(
   { editor: $("pg-editor"), tabs: $("pg-tabs") },
@@ -170,14 +189,23 @@ const editor = new Editor(
   },
 );
 
-const workspace = () => ({ options, files: editor.files() });
+/** Shows a workspace's options in the controls and the additional options. */
+const setOptions = (args) => {
+  const { settings, rest } = argsToSettings(args);
+  setSettings(settings);
+  extra = rest;
+  extraOptions.value = formatOptions(extra);
+};
+
+const workspaceOptions = () => [...settingsToArgs(getSettings()), ...extra];
+const workspace = () => ({ options: workspaceOptions(), files: editor.files() });
 
 let saveTimer = null;
 const save = () => {
   clearTimeout(saveTimer);
   saveTimer = null;
   if (source.kind === "saved") Store.set(source.name, workspace());
-  Store.setState({ source, dirty, workspace: workspace(), settings: getSettings() });
+  Store.setState({ source, dirty, workspace: workspace() });
 };
 
 /** Called after every change: updates the page and saves soon. */
@@ -195,8 +223,7 @@ const changed = ({ edited = true } = {}) => {
 const open = (newSource, ws) => {
   source = newSource;
   dirty = false;
-  options = ws.options;
-  extraOptions.value = formatOptions(options);
+  setOptions(ws.options);
   editor.load(ws.files);
   // Output of the last run belongs to the previous workspace.
   output.replaceChildren();
@@ -315,7 +342,7 @@ $("pg-delete").addEventListener("click", async () => {
 });
 
 extraOptions.addEventListener("input", () => {
-  options = parseOptions(extraOptions.value);
+  extra = parseOptions(extraOptions.value);
   changed();
 });
 
@@ -432,6 +459,7 @@ optionsSearch.addEventListener("keydown", (e) => {
 });
 
 for (const el of Object.values(settingControls)) {
+  // Saved with the workspace, but not worth asking before switching away.
   el.addEventListener("change", () => changed({ edited: false }));
 }
 
@@ -458,14 +486,17 @@ const loadJSZip = () =>
 
 /**
  * Reads uploaded files; zip archives contribute the files they contain.
- * Only .lp and .py files are kept; the names of the others are returned as
+ * Only .lp and .py files are kept, plus the description of a workspace
+ * file (see WORKSPACE_FILE); the names of the others are returned as
  * skipped.
  */
 const readUploads = async (list) => {
   const files = [];
   const skipped = [];
+  let meta = { files: null, options: null };
   const take = async (name, read) => {
     if (isProgramFile(name)) files.push({ name, content: await read() });
+    else if (name === WORKSPACE_FILE) meta = parseWorkspaceFile(await read());
     else skipped.push(name);
   };
   for (const file of list) {
@@ -480,14 +511,18 @@ const readUploads = async (list) => {
       await take(file.name, () => file.text());
     }
   }
-  return { files, skipped };
+  return { files: meta.files ? orderFiles(files, meta.files) : files, skipped, options: meta.options };
 };
 
 const upload = async (list) => {
   try {
-    const { files, skipped } = await readUploads(list);
+    const { files, skipped, options } = await readUploads(list);
     if (skipped.length > 0) {
       statusText.textContent = `Skipped ${skipped.join(", ")}: only .lp and .py files can be added.`;
+    }
+    if (options !== null) {
+      setOptions(options);
+      changed();
     }
     if (files.length === 0) return;
     // An untouched empty workspace is replaced instead of extended.
@@ -534,6 +569,7 @@ $("pg-download").addEventListener("click", async () => {
     for (const file of editor.files()) {
       zip.file(sanitizeFileName(file.name, used), file.content);
     }
+    zip.file(WORKSPACE_FILE, formatWorkspaceFile({ files: [...used], options: workspaceOptions() }));
     const blob = await zip.generateAsync({ type: "blob" });
     const title =
       source.kind === "saved"
@@ -555,7 +591,7 @@ $("pg-download").addEventListener("click", async () => {
 // ---------------------------------------------------------------------------
 // Running
 
-const args = () => [...options, ...settingsToArgs(getSettings())];
+const args = () => workspaceOptions();
 
 function updateCommandLine() {
   const names = editor.runFiles().files.map((f) => f.name);
@@ -674,7 +710,6 @@ const start = async () => {
   const state = Store.state();
   const isExample = (file) =>
     [...workspaceSelect.options].some((o) => o.value === `example:${file}`);
-  setSettings(state?.settings);
 
   if (example !== null && isExample(example)) {
     await openExample(example);
@@ -688,6 +723,11 @@ const start = async () => {
       open({ kind, name: kind === "example" ? savedSource.name : "" }, ws);
       dirty = state.dirty === true;
       updateWorkspaceControls();
+    }
+    // Older versions kept the settings apart from the workspace.
+    if (state.settings) {
+      setSettings(state.settings);
+      changed({ edited: false });
     }
   } else {
     await openExample(DEFAULT_EXAMPLE);
