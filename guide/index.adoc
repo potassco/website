@@ -59,29 +59,23 @@ computed (if it exists).
 == Outline
 
 This guide introduces the essentials of using {clingo}, aiming to help you
-minimize _time to solution_ for complex problems. The
-link:quickstart/[Quickstart] section presents an introductory example, serving
-as both a prototype for problem modeling and a taste of {clingo}'s language.
+minimize _time to solution_ for complex problems:
 
-The main link:language/[Language] section covers the input languages of our
-tools, detailing {clingo}'s modeling language and briefly describing the
-intermediate language used between grounder and solver (not intended for direct
-user editing). Section link:control/[Multi-shot] explores {clingo}'s control
-features for multi-shot solving.
+- link:quickstart/[Quickstart] solves the Towers of Hanoi puzzle, serving as
+  both a prototype for problem modeling and a taste of {clingo}'s language.
+- link:basics/[Basics] introduces facts, rules, and integrity constraints
+  with a small example, and shows how {clingo} grounds a program.
+- link:language/[Language] describes {clingo}'s input language in detail and
+  serves as a reference.
+- link:changes/[Changes] lists what to look out for when moving from {clingo}
+  5 to 6.
 
-For practical illustration, link:examples/[Examples] demonstrates solutions to
-three classic problems. Sections link:options[Options] and
-link:warnings[Warnings] offer guidance on command-line options and handling
-input-related errors and warnings.
+The examples in these sections run in your browser: press ▶ at the top right
+of an example to run it, and edit it to see how the answer sets change.
 
-Advanced topics include meta-programming (link:meta/[Meta]), domain-specific
-heuristics (link:heuristics/[Heuristics]), preference handling and optimization
-(link:preferences[Preferences]), and constraint solving for multi-valued
-variables (link:csp[Contstraint Solving]). Section link:config[Configuration]
-discusses strategies for tuning solver efficiency.
-
-With these foundations in place, you are ready to begin your guided tour. We
-hope you find it both enjoyable and helpful!
+Further sections, among them multi-shot solving, command line options,
+heuristics, and optimization, will follow. Until then, the
+https://github.com/potassco/guide/releases/[PDF guide] covers them.
 
 == References
 

@@ -16,8 +16,6 @@ illustrating its constructs with concise examples.
 
 [NOTE]
 ====
-* Examples can be executed in the browser - just hit the play button in the top
-  right corner.
 * We assume some familiarity with ASP. The link:../quickstart/[Quickstart] and
   link:../basics/[Basics] sections should help to get started.
 ====

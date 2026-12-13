@@ -116,57 +116,17 @@ output, hiding auxiliary predicates and instance details for clarity.
 
 == Problem Solution
 
-With the instance and encoding in place, we can solve the puzzle by running:
+With the instance saved as `instance.lp` and the encoding as `encoding.lp`, we
+can solve the puzzle on the command line by running:
 
 [source,shell]
 ----
 clingo instance.lp encoding.lp
 ----
 
-The output of {clingo} should look like this:
-
-[source]
-----
-clingo version 6.0.0
-Reading from toh_ins.lp ...
-Solving...
-Answer: 1
-move(4,b,1) move(3,c,2) move(4,c,3) move(2,b,4) \
-move(4,a,5) move(3,b,6) move(4,b,7) move(1,c,8) \
-move(4,c,9) move(3,a,10) move(4,a,11) move(2,c,12) \
-move(4,b,13) move(3,c,14) move(4,c,15)
-SATISFIABLE
-
-Models   : 1+    
-Calls    : 1
-Time     : 0.017s (Solving: 0.01s 1st Model: 0.01s Unsat: 0.00s)
-CPU Time : 0.010s
-----
-
-The first line shows {clingo}'s version. The next two lines indicate the
-solver's progress: reading the input and starting the search. For small
-instances like this, solving is nearly instantaneous, but for larger problems,
-there may be a noticeable delay.
-
-`Answer:` signals a solution (answer set) was found. The following line lists
-all moves (`move/3`), ordered by time point. For example, the first move
-transfers disk 4 to peg b, the second moves disk 3 to peg c, and so on. The
-backslash (`\`) at the end of a line means the list of moves continues on the
-next line. The order in which atoms appear is arbitrary and does not affect the
-meaning of the solution; the same applies to the order in which answer sets are
-found.
-
-Below the solution, {clingo} reports the satisfiability status (`SATISFIABLE`
-means a solution exists), the number of answer sets found, calls, and timing
-statistics.
-
-== Trying It Yourself
-
-Throughout this guide, we encourage you to try out the examples yourself. You
-can experiment with the encoding and solver directly in your browser using the
-interactive editor below. Click the play button in the top right to run the
-solver on the Towers of Hanoi problem, or modify the encoding to see how your
-changes affect the solution—all without any installation.
+You can also try it right here, without installing anything: the example
+below holds both the instance and the encoding. Press ▶ at its top right to
+run {clingo}, and edit it to see how your changes affect the solution.
 
 [.clingo-code]
 [source]
@@ -202,6 +162,25 @@ blocked(D-1,P,T)   :- blocked(D,P,T), disk(D).
 ====
 * CPU Time is not available when running in the browser, it is reported as N/A.
 ====
+
+The first line of the output shows {clingo}'s version. The next two lines
+indicate the solver's progress: reading the input and starting the search.
+For small instances like this, solving is nearly instantaneous, but for larger
+problems, there may be a noticeable delay.
+
+`Answer: 1` signals that a solution (answer set) was found. The following line
+lists all moves (`move/3`). For example, `move(4,b,1)` says that disk 4 is
+moved to peg b at time point 1. The order in which atoms appear is arbitrary
+and does not affect the meaning of the solution; the same applies to the order
+in which answer sets are found.
+
+Below the solution, {clingo} reports the satisfiability status
+(`SATISFIABLE` means a solution exists), the number of answer sets found
+(`1+` means that {clingo} stopped after the first one, though there may be
+more), the number of calls, and timing statistics.
+
+Try changing `moves(15).` to `moves(14).`: {clingo} then reports
+`UNSATISFIABLE`, because the puzzle cannot be solved in fewer than 15 moves.
 
 == Summary
 

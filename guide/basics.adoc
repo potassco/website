@@ -14,12 +14,6 @@ include::_includes/macros.adoc[]
 This section introduces the core constructs of the input language, illustrated
 with a simple, motivating example.
 
-[NOTE]
-====
-- You can execute the examples in your browser—just click the play button in
-  the top right corner.
-====
-
 === Example: Birds and Flying
 
 Consider a child from the South Pole watching cartoons, where they see a yellow
@@ -47,7 +41,7 @@ following _integrity constraint_.
 The last three _facts_ state that both Tux and Tweety are birds, while only
 Tux is a penguin.
 
-When we instantiate the _variable_ `X` in the three schematic rules with the
+When we instantiate the _variable_ `X` in the two schematic rules with the
 _terms_ `tweety` and `tux`, we obtain the following ground rules:
 
 [.clingo-code]
@@ -85,11 +79,10 @@ Now it becomes clear that Tweety may or may not fly, while Tux definitely does
 not fly because the introduced integrity constraint eliminates any answer set
 that contains `fly(tux)`. Thus, there are two answer sets for the two schematic
 rules above, instantiated with the terms `tweety` and `tux`. We can verify that
-all three programs have the same solutions by pressing the play button in the
-top right corner.
+all three programs have the same solutions by pressing ▶ at their top right.
 
-The following example is set up to just ground the logic program. Hit the play
-button to see how {clingo} grounds the program:
+The following example is set up to just ground the logic program. Press ▶ to
+see how {clingo} grounds the program:
 
 [.clingo-code]
 [source]
