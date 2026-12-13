@@ -90,7 +90,8 @@ the other modules so that it can be tested.
 - The workspace being edited is kept in local storage (`playground`) and
   restored on reload. Saved workspaces (`workspace:<name>`) are updated as
   they are edited. Examples are files in `clingo/run/examples/`;
-  `?example=<file>` opens one.
+  `?example=<file>` opens one, asking before it replaces unsaved changes,
+  and is then removed from the address so that a reload keeps edits.
 - Files are named `.lp` (clingo) or `.py` (Python), and the type follows the
   extension. Renaming to another extension keeps the file's type, and uploads
   skip other files.

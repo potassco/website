@@ -977,9 +977,10 @@ const start = async () => {
   const isExample = (file) =>
     [...workspaceSelect.options].some((o) => o.value === `example:${file}`);
 
-  if (example !== null && isExample(example)) {
-    await openExample(example);
-  } else if (state?.workspace) {
+  // The example named in the link, if any; it is opened further down.
+  const linked = example !== null && isExample(example);
+
+  if (state?.workspace) {
     const savedSource = state.source ?? {};
     const ws = normalizeWorkspace(state.workspace);
     if (savedSource.kind === "saved" && Store.get(savedSource.name)) {
@@ -995,8 +996,17 @@ const start = async () => {
       setSettings(state.settings);
       changed({ edited: false });
     }
-  } else {
+  } else if (!linked) {
     await openExample(DEFAULT_EXAMPLE);
+  }
+  if (linked) {
+    // Reloading the page should keep the user's edits instead of opening
+    // the example again.
+    history.replaceState(null, "", window.location.pathname + window.location.hash);
+    if (await mayDiscard()) {
+      save();
+      await openExample(example);
+    }
   }
   await openShared();
   runner.start();
