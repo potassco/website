@@ -63,144 +63,56 @@
   }
 }
 
-.clingo-settings-modal {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.5);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
+// The guide's dialog for a code block's command line options.
+.clingo-settings {
+  width: min(32rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
 
-.clingo-settings-modal-content {
-  background: #fff;
-  width: 100vw;
-  max-height: 80vh;
-  max-width: $content-width;
-  min-width: 0;
-  padding: 2em;
-  border-radius: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 1em;
-  overflow-y: auto;
-
-  section {
-    padding: 1ex;
-    background: #f9f9fc;
-    border-radius: 8px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.35);
   }
 
-  dl {
-    margin: 0;
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.2rem;
   }
 
-  dt {
-    font-weight: bold;
-    color: #1a2a4a;
-    margin-top: 1em;
-    font-size: 1em;
-  }
-
-  dd {
-    margin-left: 1.5em;
-    margin-bottom: 0.5em;
-    color: #333;
-    font-size: 0.97em;
-  }
-
-  ul {
-    margin: 0.3em 0 0.3em 1.2em;
-    padding: 0;
-    list-style: disc;
-  }
-
-  ul ul {
-    list-style: circle;
-    margin-left: 1.5em;
-  }
-
-  strong {
-    color: #2a3a5e;
-  }
-
-  em {
-    color: #6a7a8a;
-    font-style: italic;
-  }
-
-  .collapsible {
-    background: #e7eaf3;
-    color: #2a3a5e;
-    cursor: pointer;
-    padding: 0.7em 1em 0.7em 2em;
+  input {
     width: 100%;
-    border: none;
-    text-align: left;
-    outline: none;
-    font-size: 1.1em;
-    border-radius: 6px;
-    margin-bottom: 0.3em;
-    transition: background 0.2s;
-    position: relative;
+    box-sizing: border-box;
+    padding: 0.4rem 0.5rem;
+    font-family: monospace;
+    font-size: 1rem;
   }
 
-  .collapsible::before {
-    content: "▶";
-    position: absolute;
-    left: 0.7em;
-    top: 50%;
-    transform: translateY(-50%) rotate(0deg);
-    transition: transform 0.2s;
-    font-size: 1em;
-    color: #2a3a5e;
-  }
-
-  .collapsible.active::before {
-    transform: translateY(-50%) rotate(90deg);
-  }
-
-  .collapsible:hover {
-    background: #d0d6e6;
-  }
-
-  .content {
-    padding: 0 1em;
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.3s ease;
-    background: #f9f9fc;
-    border-radius: 0 0 8px 8px;
-  }
-
-  .content.open {
-    max-height: 1000px;
-    padding: 1em;
+  p {
+    margin: 0.6rem 0 1rem;
+    color: #666;
+    font-size: 0.9rem;
   }
 }
 
-.clingo-settings-modal-actions {
+.clingo-settings-buttons {
   display: flex;
   justify-content: flex-end;
-  gap: 1em;
-}
+  gap: 0.5rem;
 
-body.modal-open {
-  overflow: hidden;
-}
+  button {
+    padding: 0.3rem 0.9rem;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
 
-#clingo-options-input {
-  width: 100%;
-  box-sizing: border-box;
-  font-size: 1em;
-  padding: 0.5em;
-  margin-top: 0.3em;
-  margin-bottom: 1em;
+  #clingo-settings-save {
+    background: $brand-color;
+    border: 1px solid $brand-color;
+    border-radius: 4px;
+    color: #fff;
+  }
 }
 
 @media (max-width: 900px) {

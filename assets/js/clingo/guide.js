@@ -42,34 +42,30 @@ const setLabel = (button, label) => {
 
 /** The dialog for editing a block's options; shared by all blocks. */
 const settings = (() => {
-  const modal = document.getElementById("clingo-settings-modal");
+  const dialog = document.getElementById("clingo-settings-modal");
   const input = document.getElementById("clingo-options-input");
-  const saveButton = document.getElementById("clingo-settings-save");
-  const cancelButton = document.getElementById("clingo-settings-cancel");
   let current = null;
 
-  const close = () => {
-    modal.style.display = "none";
-    document.body.style.overflow = "";
-    current = null;
-  };
-  saveButton.onclick = () => {
+  document.getElementById("clingo-settings-save").onclick = () => {
     if (current) current.options = parseOptions(input.value);
-    close();
+    dialog.close();
   };
-  cancelButton.onclick = close;
+  document.getElementById("clingo-settings-cancel").onclick = () => dialog.close();
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") saveButton.click();
-    if (e.key === "Escape") close();
+    if (e.key === "Enter") document.getElementById("clingo-settings-save").click();
+  });
+  // Escape closes the dialog by itself; afterwards the focus returns to
+  // the button that opened it.
+  dialog.addEventListener("close", () => {
+    current = null;
   });
 
   return {
     open(block) {
       current = block;
       input.value = formatOptions(block.options);
-      modal.style.display = "flex";
-      document.body.style.overflow = "hidden";
-      input.focus();
+      dialog.showModal();
+      input.select();
     },
   };
 })();
