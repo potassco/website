@@ -33,6 +33,12 @@
   min-width: 12rem;
 }
 
+/* The same font on every page that shows the list. */
+.clingo-options-search input,
+.clingo-options-bar select {
+  font: inherit;
+}
+
 .clingo-options-search input {
   width: 100%;
   box-sizing: border-box;

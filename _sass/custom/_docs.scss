@@ -87,7 +87,8 @@
     font-size: 1.2rem;
   }
 
-  input {
+  // Only the option field; the search field below has its own style.
+  #clingo-options-input {
     width: 100%;
     box-sizing: border-box;
     padding: 0.4rem 0.5rem;
