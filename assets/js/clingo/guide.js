@@ -158,6 +158,17 @@ const note = (block, text) => {
   block.output.append(p, "\n");
 };
 
+/** Replaces the block's output by a note. */
+const noteInstead = (block, text) => {
+  block.output.style.display = "block";
+  block.output.textContent = "";
+  note(block, text);
+};
+
+// The block that waited for clingo to start when the buttons were last
+// updated.
+let waitingBlock = null;
+
 /** Shows each block's run button as run, waiting or stop. */
 const updateButtons = () => {
   for (const block of blocks) {
@@ -169,6 +180,7 @@ const updateButtons = () => {
     block.runButton.classList.toggle("button--loading", waiting);
     setLabel(block.runButton, running || waiting ? STOP_LABEL : RUN_LABEL);
   }
+  waitingBlock = runner.pending?.job.block ?? null;
 };
 
 runner.addEventListener("start", (e) => {
@@ -201,14 +213,19 @@ runner.addEventListener("done", (e) => {
   target = null;
 });
 runner.addEventListener("state", (e) => {
-  updateButtons();
-  // A run waits for a start that hangs: say so below its block.
+  // A run waits for a start that hangs: give the run up and say so below
+  // its block. The block's button then shows ▶ again, and pressing it
+  // starts clingo anew.
   const block = runner.pending?.job.block;
   if (e.detail === "slow" && block) {
-    block.output.style.display = "block";
-    block.output.textContent = "";
-    note(block, "Starting clingo takes unusually long; check your connection and press ▶ to try again.");
+    runner.stop();
+    noteInstead(block, "Starting clingo takes unusually long; check your connection and press ▶ to try again.");
   }
+  // The start failed, and the runner gave up the run that waited for it.
+  if (e.detail === "error" && waitingBlock && !runner.pending) {
+    noteInstead(waitingBlock, "clingo could not be started; check your connection and press ▶ to try again.");
+  }
+  updateButtons();
 });
 
 for (const element of document.querySelectorAll(".clingo-code")) {
