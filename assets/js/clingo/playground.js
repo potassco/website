@@ -410,14 +410,17 @@ const optionRow = (option) =>
   h(
     "div",
     { class: "pg-option" },
-    h("code", {}, option.syntax),
-    h("button", {
-      type: "button",
-      class: "pg-button",
-      title: `Add ${option.insert.trim()} to the additional options`,
-      onclick: () => addOption(option.insert),
-    }, "Add"),
-    h("span", { class: "pg-option-summary" }, option.summary),
+    h(
+      "button",
+      {
+        type: "button",
+        class: "pg-option-add",
+        title: `Add ${option.insert.trim()} to the additional options`,
+        onclick: () => addOption(option.insert),
+      },
+      h("span", { class: "pg-option-syntax" }, option.syntax),
+      h("span", { class: "pg-option-summary" }, option.summary),
+    ),
     option.details
       ? h("details", {}, h("summary", {}, "Details"), h("pre", {}, option.details))
       : null,
@@ -463,7 +466,7 @@ optionsLevel.addEventListener("change", refreshOptions);
 optionsSearch.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   e.preventDefault();
-  optionsList.querySelector(".pg-option .pg-button")?.click();
+  optionsList.querySelector(".pg-option-add")?.click();
 });
 
 for (const el of Object.values(settingControls)) {
