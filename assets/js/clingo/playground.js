@@ -49,15 +49,22 @@ const DEFAULT_EXAMPLE = "harry-and-sally.lp";
  * {options, files}; "playground" holds the state of the page as
  * {source, dirty, workspace}. Older versions stored the settings in the
  * page state instead of the workspace.
+ *
+ * The browser's storage can be full or turned off; the demo then still
+ * works, but forgets.
  */
 const Store = {
   PREFIX: "workspace:",
   STATE: "playground",
   names() {
-    return Object.keys(localStorage)
-      .filter((key) => key.startsWith(this.PREFIX))
-      .map((key) => key.slice(this.PREFIX.length))
-      .sort((a, b) => a.localeCompare(b));
+    try {
+      return Object.keys(localStorage)
+        .filter((key) => key.startsWith(this.PREFIX))
+        .map((key) => key.slice(this.PREFIX.length))
+        .sort((a, b) => a.localeCompare(b));
+    } catch {
+      return [];
+    }
   },
   get(name) {
     try {
@@ -67,11 +74,21 @@ const Store = {
       return null;
     }
   },
+  /** Returns whether the workspace was stored. */
   set(name, workspace) {
-    localStorage.setItem(this.PREFIX + name, JSON.stringify(workspace));
+    try {
+      localStorage.setItem(this.PREFIX + name, JSON.stringify(workspace));
+      return true;
+    } catch {
+      return false;
+    }
   },
   remove(name) {
-    localStorage.removeItem(this.PREFIX + name);
+    try {
+      localStorage.removeItem(this.PREFIX + name);
+    } catch {
+      // Nothing to remove without storage.
+    }
   },
   state() {
     try {
@@ -84,7 +101,7 @@ const Store = {
     try {
       localStorage.setItem(this.STATE, JSON.stringify(state));
     } catch {
-      // Storage full or disabled: the demo still works, but forgets.
+      // See above: the demo still works, but forgets.
     }
   },
 };
@@ -337,6 +354,10 @@ $("pg-save-as").addEventListener("click", async () => {
     Store.names().includes(name) &&
     (await ask(`Replace the saved workspace “${name}”?`, { ok: "Replace" })) === null
   ) {
+    return;
+  }
+  if (!Store.set(name, workspace())) {
+    statusText.textContent = "Could not save: the browser’s storage is full or turned off.";
     return;
   }
   source = { kind: "saved", name };
