@@ -81,3 +81,40 @@ export const extractOptions = (text) => {
   });
   return { options, text };
 };
+
+/**
+ * Command line arguments for the settings chosen in the demo.
+ *
+ * @param {object} settings
+ * @param {"default"|"brave"|"cautious"|"enumerate"} settings.reasoningMode
+ * @param {string} settings.mode - "parse", "rewrite", or "default".
+ * @param {string} settings.convert - "no", "text", "aspif", ...
+ * @param {string} settings.logLevel - "error", "warn", "info", ...
+ * @param {"off"|"compact"|"detailed"} settings.profile
+ * @param {boolean} settings.stats
+ * @param {boolean} settings.project
+ * @returns {string[]}
+ */
+export const settingsToArgs = (settings) => {
+  const args = [];
+  switch (settings.reasoningMode) {
+    case "brave":
+      args.push("--opt-mode=optN", "--enum-mode=brave");
+      break;
+    case "cautious":
+      args.push("--opt-mode=optN", "--enum-mode=cautious");
+      break;
+    case "enumerate":
+      args.push("--opt-mode=optN", "0");
+      break;
+  }
+  // Defaults are left out to keep the command line short.
+  if (settings.mode !== "default") args.push("--mode", settings.mode);
+  if (settings.convert !== "no") args.push("--convert", settings.convert);
+  if (settings.logLevel !== "info") args.push("--log-level", settings.logLevel);
+  if (settings.profile === "compact") args.push("--profile=compact");
+  if (settings.profile === "detailed") args.push("--profile");
+  if (settings.stats) args.push("--stats");
+  if (settings.project) args.push("--project");
+  return args;
+};

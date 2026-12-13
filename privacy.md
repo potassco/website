@@ -101,11 +101,12 @@ channel, transmit no data until you follow them.
 
 ## 6. Data stored in your browser
 
-The [online demo][demo] lets you save workspaces. They are stored only in the
-local storage of your browser, are never sent to us or to anyone else, and can
-be deleted in the demo or by clearing your browser's site data. This storage
-is used only when you save a workspace yourself, which is the function you
-asked for (§ 25(2) no. 2 TDDDG).
+The [online demo][demo] keeps the programs you edit, the chosen options, and
+the workspaces you save in the local storage of your browser, so that your
+work is still there when you come back. This data is never sent to us or to
+anyone else and can be deleted in the demo or by clearing your browser's site
+data. It is stored only because it is needed for the editor you are using
+(§ 25(2) no. 2 TDDDG).
 
 Programs you run in the online demo or the guide are executed entirely in
 your browser and are not sent to any server.

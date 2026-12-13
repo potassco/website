@@ -6,133 +6,135 @@ css:
 permalink: /clingo/run/
 ---
 
-<div class="center">
-  <ul class="hlist">
-    <li><b>Examples:</b></li>
-    <li>
-      <select id="examples">
-        <optgroup label="Simple Examples">
-          <option value="harry-and-sally.lp">Harry and Sally</option>
-          <option value="flying-birds.lp">Flying Birds</option>
-          <option value="graph-coloring.lp">Graph Coloring</option>
-          <option value="n-queens.lp">n-Queens</option>
+<div class="pg">
+  <div class="pg-toolbar">
+    <label class="pg-field">
+      Workspace
+      <select id="pg-workspace">
+        <option id="pg-current" value="current" hidden>Unsaved workspace</option>
+        <optgroup id="pg-saved" label="Saved in this browser" hidden></optgroup>
+        <optgroup label="Examples">
+          <option value="empty">Empty</option>
+          <option value="example:harry-and-sally.lp">Harry and Sally</option>
+          <option value="example:flying-birds.lp">Flying Birds</option>
+          <option value="example:graph-coloring.lp">Graph Coloring</option>
+          <option value="example:n-queens.lp">n-Queens</option>
         </optgroup>
-        <optgroup label="Advanced Examples">
-          <option value="traveling-salesperson.lp">
-            Traveling Salesperson
-          </option>
-          <option value="blocksworld-planning.lp">Blocksworld Planning</option>
-          <option value="toh.lp">Towers of Hanoi</option>
-          <option value="conformant-planning.lp">Conformant Planning</option>
+        <optgroup label="Advanced examples">
+          <option value="example:traveling-salesperson.lp">Traveling Salesperson</option>
+          <option value="example:blocksworld-planning.lp">Blocksworld Planning</option>
+          <option value="example:toh.lp">Towers of Hanoi</option>
+          <option value="example:conformant-planning.lp">Conformant Planning</option>
         </optgroup>
-        <optgroup label="Python Examples">
-          <option value="pigeonator-propagator.lp" class="option-py">
-            Pigeonator Propagator
-          </option>
-          <option value="graph-coloring-heuristic.lp" class="option-py">
-            Heuristic Graph Coloring
-          </option>
-          <option value="dl.lp" class="option-py">Difference Logic</option>
+        <optgroup label="Examples with Python">
+          <option value="example:pigeonator-propagator.lp">Pigeonator Propagator</option>
+          <option value="example:graph-coloring-heuristic.lp">Heuristic Graph Coloring</option>
+          <option value="example:dl.lp">Difference Logic</option>
         </optgroup>
       </select>
-    </li>
-  </ul>
-
-  <div class="tab-bar">
-    <ul id="tabs"></ul>
-    <button id="options-edit" class="tab-add" title="Edit Options">⚙️</button>
-    <button id="tab-add-clingo" class="tab-add" title="New Clingo File">
-      🦉
-    </button>
-    <button id="tab-add-python" class="tab-add" title="New Python File">
-      🐍
-    </button>
-    <div class="workspace-menu">
-      <button class="tab-add" id="workspace-menu-btn" title="Manage Workspaces">
-        🗂️
-      </button>
-      <div id="workspace-menu-dropdown" style="display: none">
-        <div id="workspace-list"></div>
-        <div class="workspace-buttons">
-          <button id="workspace-load" title="Load Workspace">⬇️</button>
-          <button id="workspace-save" title="Save Workspace">⬆️</button>
-          <button id="workspace-saveas" title="Save Workspace As">➡️</button>
-          <button id="workspace-delete" title="Delete Workspace">🗑️</button>
-          <button id="workspace-download" title="Download Workspaces">
-            📦
-          </button>
-        </div>
-      </div>
-    </div>
+    </label>
+    <button type="button" class="pg-button" id="pg-save-as">Save as…</button>
+    <button type="button" class="pg-button" id="pg-delete">Delete</button>
+    <span class="pg-hint" id="pg-saved-hint"></span>
+    <span class="pg-spacer"></span>
+    <button type="button" class="pg-button" id="pg-upload" title="Add .lp, .py, or .zip files; you can also drop files on the editor">Upload…</button>
+    <input type="file" id="pg-file-input" multiple accept=".lp,.py,.txt,.zip" hidden>
+    <button type="button" class="pg-button" id="pg-download" title="Download the files as a zip archive">Download</button>
   </div>
-  <pre id="input">
-%%% Tab: instance.lp
-motive(harry; sally).
-guilty(harry).
-%%% Tab: encoding.lp
-innocent(Suspect) :- motive(Suspect), not guilty(Suspect).</pre>
 
-  <ul class="hlist">
-    <li><b>Configuration:</b></li>
-    <li>
-      mode
-      <select id="mode">
-        <option value="parse">parse</option>
-        <option value="rewrite">rewrite</option>
-        <option value="default" selected>default</option>
+  <div class="pg-editor-panel" id="pg-editor-panel">
+    <div class="pg-tabbar">
+      <div class="pg-tabs" id="pg-tabs" role="tablist" aria-label="Files"></div>
+      <button type="button" class="pg-new-file" id="pg-new-file" title="New file (name it .py for Python)" aria-label="New file">+</button>
+    </div>
+    <div class="pg-editor" id="pg-editor"></div>
+  </div>
+
+  <div class="pg-settings">
+    <label class="pg-field" title="What clingo computes">
+      Reasoning mode
+      <select id="pg-reasoning-mode">
+        <option value="default" selected>default (one or optimal model)</option>
+        <option value="enumerate">enumerate all models</option>
+        <option value="brave">brave consequences</option>
+        <option value="cautious">cautious consequences</option>
       </select>
-    </li>
-    <li>
-      convert
-      <select id="convert">
-        <option value="no" selected>no</option>
-        <option value="text">text</option>
-        <option value="aspif">aspif</option>
-        <option value="reify">reify</option>
-        <option value="smodels">smodels</option>
-      </select>
-    </li>
-    <li>
-      log level
-      <select id="log-level">
-        <option value="error">error</option>
-        <option value="warn">warn</option>
-        <option value="info" selected>info</option>
-        <option value="debug">debug</option>
-        <option value="trace">trace</option>
-      </select>
-    </li>
-    <li>
-      profile
-      <select id="profile">
-        <option value="off" selected>off</option>
-        <option value="compact">compact</option>
-        <option value="detailed">detailed</option>
-      </select>
-    </li>
-    <li>
-      reasoning mode
-      <select id="reasoning-mode">
-        <option value="default" selected>default</option>
-        <option value="brave">brave</option>
-        <option value="cautious">cautious</option>
-        <option value="enumerate">enumerate all</option>
-      </select>
-    </li>
-    <li><input type="checkbox" id="project" />&nbsp;project</li>
-    <li><input type="checkbox" id="stats" />&nbsp;statistics</li>
-    <li class="switch-item">
-      <div class="language-switch">
-        <label class="switch"
-          ><input type="checkbox" /><span class="slider round"></span
-        ></label>
-        <span class="label">python</span>
+    </label>
+    <label class="pg-check" title="Only show models that differ in shown atoms"><input type="checkbox" id="pg-project"> Project</label>
+    <label class="pg-check" title="Print statistics about grounding and solving"><input type="checkbox" id="pg-stats"> Statistics</label>
+  </div>
+
+  <details class="pg-more">
+    <summary>More options</summary>
+    <div class="pg-settings">
+      <label class="pg-field" title="Stop after parsing or rewriting and print the program">
+        Mode
+        <select id="pg-mode">
+          <option value="default" selected>default</option>
+          <option value="parse">parse</option>
+          <option value="rewrite">rewrite</option>
+        </select>
+      </label>
+      <label class="pg-field" title="Print the ground program instead of solving">
+        Convert
+        <select id="pg-convert">
+          <option value="no" selected>no</option>
+          <option value="text">text</option>
+          <option value="aspif">aspif</option>
+          <option value="reify">reify</option>
+          <option value="smodels">smodels</option>
+        </select>
+      </label>
+      <label class="pg-field">
+        Log level
+        <select id="pg-log-level">
+          <option value="error">error</option>
+          <option value="warn">warn</option>
+          <option value="info" selected>info</option>
+          <option value="debug">debug</option>
+          <option value="trace">trace</option>
+        </select>
+      </label>
+      <label class="pg-field" title="Print where grounding spends its time">
+        Profile
+        <select id="pg-profile">
+          <option value="off" selected>off</option>
+          <option value="compact">compact</option>
+          <option value="detailed">detailed</option>
+        </select>
+      </label>
+    </div>
+    <label class="pg-field pg-extra">
+      Additional options
+      <input type="text" id="pg-extra-options" spellcheck="false" autocomplete="off" placeholder="for example: 3 --heuristic=Domain">
+    </label>
+    <p class="pg-hint">
+      Additional options are stored with the workspace; examples can set them
+      with a line <code>%%% Options: …</code>. See <code>clingo --help</code>
+      for all options.
+    </p>
+  </details>
+
+  <div class="pg-runbar">
+    <button type="button" class="pg-button pg-button--primary" id="pg-run" title="Run (Ctrl+Enter)">▶ Run</button>
+    <button type="button" class="pg-button" id="pg-stop" disabled>■ Stop</button>
+    <span class="pg-status" id="pg-status" role="status"></span>
+  </div>
+  <p class="pg-command-line">Command line: <code id="pg-command"></code></p>
+
+  <pre class="pg-output" id="pg-output" aria-label="Output"></pre>
+
+  <dialog class="pg-dialog" id="pg-dialog">
+    <form method="dialog">
+      <p id="pg-dialog-message"></p>
+      <input type="text" id="pg-dialog-input" spellcheck="false" autocomplete="off">
+      <div class="pg-dialog-buttons">
+        <!-- OK comes first so that Enter confirms; CSS shows it on the right. -->
+        <button type="submit" class="pg-button pg-button--primary" value="ok" id="pg-dialog-ok">OK</button>
+        <button type="submit" class="pg-button" value="cancel">Cancel</button>
       </div>
-    </li>
-  </ul>
-
-  <button type="button" class="button" id="clingoRun">&#9658;&nbsp;Run!</button>
-  <div id="output" class="clingo-output"></div>
+    </form>
+  </dialog>
 </div>
 
 {% include ace.html %}

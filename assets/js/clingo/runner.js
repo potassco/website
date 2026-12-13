@@ -24,6 +24,8 @@
  *     "state"   detail: "starting" | "ready" | "running" | "error"
  *     "start"   detail: the job passed to run(), just before it is sent
  *     "output"  detail: {stream: "stdout"|"stderr", text}
+ *     "done"    detail: {job, status: "exit"|"stopped"|"crashed"}, once
+ *               for every "start", before the next one
  */
 
 import { needsPython } from "./tabs.js";
@@ -52,6 +54,8 @@ export class ClingoRunner extends EventTarget {
     this.state = "error";
     this.python = false;
     this.pending = null;
+    // The job sent to the worker and not finished yet.
+    this.current = null;
   }
 
   /** Starts a worker in the background so that the first run is fast. */
@@ -109,6 +113,32 @@ export class ClingoRunner extends EventTarget {
     }
   }
 
+  /**
+   * Stops the running job, or drops a job that waits for clingo to start.
+   *
+   * @returns {boolean} Whether there was something to stop.
+   */
+  stop() {
+    if (this.current !== null) {
+      this.#spawn();
+      return true;
+    }
+    if (this.pending !== null) {
+      this.pending = null;
+      // A Python switch requested meanwhile can happen now.
+      this.setPython(this.python);
+      return true;
+    }
+    return false;
+  }
+
+  #finish(status) {
+    const job = this.current;
+    if (job === null) return;
+    this.current = null;
+    this.dispatchEvent(new CustomEvent("done", { detail: { job, status } }));
+  }
+
   #setState(state) {
     this.state = state;
     this.dispatchEvent(new CustomEvent("state", { detail: state }));
@@ -120,6 +150,8 @@ export class ClingoRunner extends EventTarget {
 
   #spawn() {
     this.worker?.terminate();
+    // Replacing the worker stops the job running on it.
+    this.#finish("stopped");
     const python = this.pending?.python ?? this.python;
     let worker;
     try {
@@ -146,6 +178,7 @@ export class ClingoRunner extends EventTarget {
     this.worker?.terminate();
     this.worker = null;
     this.#output("stderr", `clingo crashed: ${message}`);
+    this.#finish("crashed");
     this.#setState("error");
   }
 
@@ -163,6 +196,7 @@ export class ClingoRunner extends EventTarget {
         this.#output(msg.type, String(msg.value));
         break;
       case "exit":
+        this.#finish("exit");
         this.#spawn();
         break;
       case "error":
@@ -181,6 +215,7 @@ export class ClingoRunner extends EventTarget {
       return;
     }
     this.pending = null;
+    this.current = job;
     this.#setState("running");
     this.dispatchEvent(new CustomEvent("start", { detail: job }));
     this.worker.postMessage({ type: "run", files: job.files, args: job.args });

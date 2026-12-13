@@ -6,14 +6,18 @@ build step.
 
 | File | What it does |
 | --- | --- |
-| `playground.js` | The demo page: tabs, examples, workspaces, option controls. |
+| `playground.js` | The demo page: workspaces, examples, uploads, options, running. |
+| `editor.js` | The demo's Ace editor with a tab per file and run messages. |
+| `workspace.js` | Workspace data: file types, names, stored formats, zip entries. |
+| `diagnostics.js` | Finds error locations in clingo's and Python's messages. |
+| `dom.js` | `h()`, a small helper to create elements. |
 | `guide.js` | Turns `.clingo-code` blocks of the guide into runnable editors. |
 | `runner.js` | Runs jobs in a worker; shared by both pages. |
 | `worker.js` | Worker with plain clingo (WebAssembly). |
 | `pyworker.js` | Worker with clingo's Python package in Pyodide. |
 | `pyclingo.js` | The Pyodide part of `pyworker.js`, shared with the tests. |
 | `ansi.js` | Colored terminal output to HTML. |
-| `options.js` | Parsing/formatting command lines and `%%% Options:` lines. |
+| `options.js` | Command lines, `%%% Options:` lines, the demo's settings. |
 | `tabs.js` | `%%% Tab:` markers, file names, Python detection. |
 | `mode-clingo.js` | Ace highlighting for clingo (see below). |
 | `build/` | Files built in the clingo repository (see below). |
@@ -70,7 +74,20 @@ Needs Node.js 22 or newer.
   highlighting of individual constructs; and fuzzing.
 - `test/cdn.test.js`: every jsDelivr URL is pinned in `package.json` and
   has the integrity hash of the npm file.
+- `test/playground.test.js`: the demo's helpers (workspaces, settings,
+  error locations), with fuzzing.
 - `test/programs.js`: collects the demo examples and guide blocks.
 
-The page scripts (`playground.js`, `guide.js`) need a browser and are not
-tested automatically.
+The page scripts (`playground.js`, `editor.js`, `guide.js`) need a browser
+and are not tested automatically; keep logic that does not need the page in
+the other modules so that it can be tested.
+
+## The demo page
+
+- The workspace being edited is kept in local storage (`playground`) and
+  restored on reload. Saved workspaces (`workspace:<name>`) are updated as
+  they are edited. Examples are files in `clingo/run/examples/`;
+  `?example=<file>` opens one.
+- A file's type follows its extension: `.py` files are Python, others clingo.
+- After a run, messages that point into the files are marked in the editor
+  and linked in the output.

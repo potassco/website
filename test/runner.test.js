@@ -1,7 +1,7 @@
 // Tests ClingoRunner against fake workers.
 //
 // The fuzz test lets fast-check generate random sequences of user actions
-// (run, python toggle) interleaved with worker messages arriving in random
+// (run, stop, python toggle) interleaved with worker messages arriving in random
 // order, worker crashes, and failed start-ups, and checks after every step
 // that the runner obeys the protocol.
 
@@ -94,7 +94,8 @@ class World {
 }
 
 const observe = (runner) => {
-  const seen = { states: [], started: [], output: [] };
+  const seen = { states: [], started: [], output: [], done: [] };
+  runner.addEventListener("done", (e) => seen.done.push(e.detail));
   runner.addEventListener("state", (e) => seen.states.push(e.detail));
   runner.addEventListener("start", (e) => seen.started.push(e.detail));
   runner.addEventListener("output", (e) =>
@@ -162,6 +163,7 @@ const action = fc.oneof(
   }),
   fc.record({ kind: fc.constant("setPython"), value: fc.boolean() }),
   fc.record({ kind: fc.constant("start") }),
+  fc.record({ kind: fc.constant("stop") }),
   fc.record({ kind: fc.constant("deliver"), index: fc.nat() }),
   fc.record({ kind: fc.constant("deliver"), index: fc.nat() }),
   fc.record({ kind: fc.constant("deliver"), index: fc.nat() }),
@@ -183,6 +185,8 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
         const submitted = [];
         // Python mode the runner should use if a job does not say.
         let python = false;
+        // Number of jobs submitted when stop() last stopped something.
+        let stopped = -1;
 
         const check = () => {
           // Only the current worker may be alive.
@@ -207,6 +211,11 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
           if (seen.states.length > 0) {
             assert.equal(seen.states.at(-1), runner.state);
           }
+          // Every started job but the running one is done, in order.
+          const running = runner.current === null ? 0 : 1;
+          assert.equal(seen.done.length, seen.started.length - running);
+          seen.done.forEach((d, i) => assert.equal(d.job, seen.started[i]));
+          if (running) assert.equal(runner.current, seen.started.at(-1));
         };
 
         for (const a of actions) {
@@ -222,6 +231,8 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
             runner.setPython(a.value);
           } else if (a.kind === "start") {
             runner.start();
+          } else if (a.kind === "stop") {
+            if (runner.stop()) stopped = submitted.length;
           } else if (a.kind === "deliver" && world.queue.length > 0) {
             world.deliver(a.index % world.queue.length);
           } else if (a.kind === "crash" && world.workers.length > 0) {
@@ -236,8 +247,9 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
         // Liveness: unless the runner ended in an error, the last job ran
         // and a worker is waiting for the next one.
         if (runner.state !== "error") {
-          if (submitted.length > 0) {
+          if (submitted.length > 0 && stopped < submitted.length) {
             assert.equal(seen.started.at(-1), submitted.at(-1));
+            assert.equal(seen.done.at(-1).job, submitted.at(-1));
           }
           if (runner.worker !== null) {
             assert.equal(runner.state, "ready");
@@ -248,3 +260,22 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
     ),
     { numRuns },
   ));
+
+test("stop ends a running job and keeps the runner usable", () => {
+  const world = new World();
+  const runner = new ClingoRunner({ createWorker: world.createWorker });
+  const seen = observe(runner);
+  assert.equal(runner.stop(), false);
+  runner.run({ args: [], files: [file(false)] });
+  // Start the worker and the run, but do not let it finish.
+  while (!world.workers[0].sent.length) world.deliver(0);
+  assert.equal(runner.state, "running");
+  assert.equal(runner.stop(), true);
+  assert.ok(world.workers[0].terminated);
+  assert.equal(seen.done.at(-1).status, "stopped");
+  world.drain();
+  assert.equal(runner.state, "ready");
+  runner.run({ args: [], files: [file(false)] });
+  world.drain();
+  assert.equal(seen.done.at(-1).status, "exit");
+});

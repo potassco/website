@@ -1,474 +1,572 @@
 /**
- * The online demo at /clingo/run/: several editor tabs, example programs,
- * workspaces saved in the browser, and controls for clingo's options.
+ * The online demo at /clingo/run/.
  *
- * Expects the global `ace` editor and the markup of clingo/run.html.
+ * A workspace is a set of files plus extra clingo options. The workspace
+ * being edited is kept in the browser's local storage, so it survives a
+ * reload; workspaces saved under a name are updated as they are edited.
+ * Examples are loaded from clingo/run/examples/.
+ *
+ * Expects the global `ace` and the markup of clingo/run.html.
  */
 
-import { ansiToHtml } from "./ansi.js";
-import { extractOptions, formatOptions, parseOptions } from "./options.js";
+import { ansiToHtml, stripAnsi } from "./ansi.js";
+import { locate, parseDiagnostics } from "./diagnostics.js";
+import { h } from "./dom.js";
+import { Editor } from "./editor.js";
+import { extractOptions, formatOptions, parseOptions, settingsToArgs } from "./options.js";
 import { ClingoRunner } from "./runner.js";
-import { sanitizeFileName, splitInput } from "./tabs.js";
+import { needsPython, sanitizeFileName, splitInput } from "./tabs.js";
+import { addFiles, normalizeWorkspace, zipEntryName } from "./workspace.js";
 
 const $ = (id) => document.getElementById(id);
 
-const EDITOR_OPTIONS = { useSoftTabs: true, tabSize: 4 };
+const DEFAULT_EXAMPLE = "harry-and-sally.lp";
+
+// ---------------------------------------------------------------------------
+// Storage
 
 /**
- * The editor tabs. Each entry is {type, name, session, tabEl} where session
- * is an Ace edit session and tabEl the tab's <li>.
+ * Local storage: "workspace:<name>" holds a saved workspace as
+ * {options, files}; "playground" holds the state of the page as
+ * {source, workspace, settings}.
  */
-class Tabs {
-  constructor() {
-    this.entries = [];
-    this.active = null;
-    this.options = [];
-
-    this.list = $("tabs");
-    this.editor = ace.edit("input");
-    this.editor.setTheme("ace/theme/textmate");
-    this.editor.$blockScrolling = Infinity;
-    this.editor.setOptions({
-      ...EDITOR_OPTIONS,
-      minLines: 10,
-      maxLines: Infinity,
-      autoScrollEditorIntoView: true,
-    });
-
-    $("tab-add-clingo").onclick = () => this.create("clingo", "Untitled");
-    $("tab-add-python").onclick = () => this.create("python", "Untitled");
-  }
-
-  /** The program text initially put into <pre id="input">. */
-  initialContent() {
-    return this.editor.getValue();
-  }
-
-  create(type, name, content = "") {
-    type = type === "python" ? "python" : "clingo";
-    const session = ace.createEditSession(content);
-    session.$blockScrolling = Infinity;
-    session.setOptions({ ...EDITOR_OPTIONS, mode: `ace/mode/${type}` });
-
-    const tabEl = document.createElement("li");
-    tabEl.className = "tab-item";
-    tabEl.innerHTML = `
-      <span class="tab-icon"></span>
-      <span class="tab-name"></span>
-      <button class="tab-close" title="Close">&#10005;</button>`;
-    tabEl.querySelector(".tab-icon").textContent =
-      type === "python" ? "🐍" : "🦉";
-    tabEl.querySelector(".tab-name").textContent = name;
-
-    const entry = { type, name, session, tabEl };
-    tabEl.onclick = () => this.activate(entry);
-    tabEl.ondblclick = () => this.rename(entry);
-    tabEl.querySelector(".tab-close").onclick = (event) => {
-      event.stopPropagation();
-      this.close(entry);
-    };
-
-    this.list.appendChild(tabEl);
-    this.entries.push(entry);
-    this.activate(entry);
-  }
-
-  activate(entry) {
-    this.active?.tabEl.classList.remove("active");
-    entry.tabEl.classList.add("active");
-    this.active = entry;
-    this.editor.setSession(entry.session);
-    this.editor.focus();
-  }
-
-  /** Lets the user edit a tab's name in place. */
-  rename(entry) {
-    const nameSpan = entry.tabEl.querySelector(".tab-name");
-    const input = document.createElement("input");
-    input.type = "text";
-    input.value = entry.name;
-    input.style.width = "80%";
-    nameSpan.replaceChildren(input);
-    input.focus();
-
-    let done = false;
-    const finish = (accept) => {
-      if (done) return;
-      done = true;
-      if (accept && input.value.trim() !== "") {
-        entry.name = input.value.trim();
-      }
-      nameSpan.textContent = entry.name;
-      this.editor.focus();
-    };
-    input.onblur = () => finish(true);
-    input.onclick = (e) => e.stopPropagation();
-    input.ondblclick = (e) => e.stopPropagation();
-    input.onkeydown = (e) => {
-      if (e.key === "Enter") finish(true);
-      if (e.key === "Escape") finish(false);
-    };
-  }
-
-  close(entry) {
-    entry.tabEl.remove();
-    entry.session.destroy();
-    this.entries = this.entries.filter((e) => e !== entry);
-    if (this.active === entry) {
-      this.active = null;
-    }
-    if (this.entries.length === 0) {
-      this.options = [];
-      this.create("clingo", "Untitled");
-    } else if (this.active === null) {
-      this.activate(this.entries.at(-1));
-    }
-  }
-
-  clear() {
-    for (const entry of this.entries) {
-      entry.tabEl.remove();
-      entry.session.destroy();
-    }
-    this.entries = [];
-    this.active = null;
-  }
-
-  /** Replaces all tabs by the given ones. */
-  load(tabs, options) {
-    this.clear();
-    this.options = options;
-    for (const tab of tabs) {
-      this.create(tab.type, tab.name, tab.content);
-    }
-    if (this.entries.length === 0) {
-      this.create("clingo", "Untitled");
-    }
-  }
-
-  /** Loads a program text with "%%% Tab:" and "%%% Options:" markers. */
-  restore(text, defaultName) {
-    const { options, text: program } = extractOptions(text);
-    this.load(splitInput(program, defaultName), options);
-  }
-
-  /** The tabs as files for clingo, with unique, safe names. */
-  files() {
-    const used = new Set();
-    return this.entries.map((entry) => ({
-      name: sanitizeFileName(entry.name, used),
-      type: entry.type,
-      content: entry.session.getValue(),
-    }));
-  }
-
-  serialize() {
-    return JSON.stringify({
-      options: this.options,
-      tabs: this.entries.map(({ type, name, session }) => ({
-        type,
-        name,
-        content: session.getValue(),
-      })),
-    });
-  }
-
-  deserialize(json) {
-    const data = JSON.parse(json || "{}");
-    const options = Array.isArray(data.options) ? data.options.map(String) : [];
-    const tabs = (Array.isArray(data.tabs) ? data.tabs : []).map((tab) => ({
-      type: tab?.type,
-      name: String(tab?.name ?? "Untitled"),
-      content: String(tab?.content ?? ""),
-    }));
-    this.load(tabs, options);
-  }
-}
-
-/** Workspaces saved in localStorage under "workspace:<name>". */
-const Storage = {
+const Store = {
   PREFIX: "workspace:",
-  list() {
+  STATE: "playground",
+  names() {
     return Object.keys(localStorage)
       .filter((key) => key.startsWith(this.PREFIX))
       .map((key) => key.slice(this.PREFIX.length))
-      .sort();
+      .sort((a, b) => a.localeCompare(b));
   },
   get(name) {
-    return localStorage.getItem(this.PREFIX + name);
+    try {
+      const data = localStorage.getItem(this.PREFIX + name);
+      return data === null ? null : normalizeWorkspace(JSON.parse(data));
+    } catch {
+      return null;
+    }
   },
-  set(name, data) {
-    localStorage.setItem(this.PREFIX + name, data);
+  set(name, workspace) {
+    localStorage.setItem(this.PREFIX + name, JSON.stringify(workspace));
   },
   remove(name) {
     localStorage.removeItem(this.PREFIX + name);
   },
+  state() {
+    try {
+      return JSON.parse(localStorage.getItem(this.STATE) ?? "null");
+    } catch {
+      return null;
+    }
+  },
+  setState(state) {
+    try {
+      localStorage.setItem(this.STATE, JSON.stringify(state));
+    } catch {
+      // Storage full or disabled: the demo still works, but forgets.
+    }
+  },
 };
 
-const loadZipLib = async () => {
-  if (window.JSZip) return;
-  await new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
-    script.integrity =
-      "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG";
-    script.crossOrigin = "anonymous";
-    script.onload = resolve;
-    script.onerror = () => reject(new Error("could not load JSZip"));
-    document.head.appendChild(script);
+// ---------------------------------------------------------------------------
+// Dialogs
+
+const dialog = $("pg-dialog");
+
+/**
+ * Asks the user something in a modal dialog.
+ *
+ * @param {string} message
+ * @param {object} [options]
+ * @param {string} [options.value] - Shows a text field with this value.
+ * @param {string} [options.ok] - Label of the confirming button.
+ * @returns {Promise<string|null>} The text entered ("" without text
+ *   field), or null if cancelled.
+ */
+const ask = (message, { value, ok = "OK" } = {}) => {
+  const input = $("pg-dialog-input");
+  $("pg-dialog-message").textContent = message;
+  $("pg-dialog-ok").textContent = ok;
+  input.hidden = value === undefined;
+  input.value = value ?? "";
+  dialog.returnValue = "";
+  dialog.showModal();
+  if (value !== undefined) input.select();
+  return new Promise((resolve) => {
+    dialog.addEventListener(
+      "close",
+      () => resolve(dialog.returnValue === "ok" ? input.value.trim() : null),
+      { once: true },
+    );
   });
 };
 
-/** The workspace menu. */
-class Workspaces {
-  constructor(tabs) {
-    this.tabs = tabs;
-    this.active = null;
+// ---------------------------------------------------------------------------
+// Page elements
 
-    this.list = $("workspace-list");
-    this.saveButton = $("workspace-save");
-    this.loadButton = $("workspace-load");
-    this.deleteButton = $("workspace-delete");
-    const menuButton = $("workspace-menu-btn");
-    const dropdown = $("workspace-menu-dropdown");
+const workspaceSelect = $("pg-workspace");
+const savedGroup = $("pg-saved");
+const savedHint = $("pg-saved-hint");
+const extraOptions = $("pg-extra-options");
+const commandLine = $("pg-command");
+const output = $("pg-output");
+const statusText = $("pg-status");
+const runButton = $("pg-run");
+const stopButton = $("pg-stop");
+const fileInput = $("pg-file-input");
 
-    this.saveButton.onclick = () => this.save();
-    this.loadButton.onclick = () => this.load();
-    this.deleteButton.onclick = () => this.remove();
-    $("workspace-saveas").onclick = () => this.saveAs();
-    $("workspace-download").onclick = () => this.download();
+const settingControls = {
+  reasoningMode: $("pg-reasoning-mode"),
+  mode: $("pg-mode"),
+  convert: $("pg-convert"),
+  logLevel: $("pg-log-level"),
+  profile: $("pg-profile"),
+  stats: $("pg-stats"),
+  project: $("pg-project"),
+};
 
-    menuButton.onclick = () => {
-      dropdown.style.display =
-        dropdown.style.display === "none" ? "block" : "none";
-    };
-    document.addEventListener("click", (e) => {
-      if (!menuButton.contains(e.target) && !dropdown.contains(e.target)) {
-        dropdown.style.display = "none";
-      }
-    });
+const getSettings = () =>
+  Object.fromEntries(
+    Object.entries(settingControls).map(([key, el]) => [
+      key,
+      el.type === "checkbox" ? el.checked : el.value,
+    ]),
+  );
 
-    this.update();
-  }
-
-  update() {
-    const names = Storage.list();
-    if (!names.includes(this.active)) {
-      this.active = null;
-    }
-    this.list.replaceChildren(
-      ...names.map((name) => {
-        const item = document.createElement("div");
-        item.textContent = name;
-        item.className = "workspace-list-item";
-        item.style.cursor = "pointer";
-        item.classList.toggle("selected", name === this.active);
-        item.onclick = (e) => {
-          e.stopPropagation();
-          this.active = name;
-          this.update();
-        };
-        return item;
-      }),
-    );
-    const none = this.active === null;
-    this.loadButton.disabled = none;
-    this.deleteButton.disabled = none;
-    this.saveButton.disabled = none;
-  }
-
-  save() {
-    if (this.active !== null) {
-      Storage.set(this.active, this.tabs.serialize());
-      this.update();
+const setSettings = (settings) => {
+  for (const [key, el] of Object.entries(settingControls)) {
+    const value = settings?.[key];
+    if (el.type === "checkbox") {
+      el.checked = value === true;
+    } else if ([...el.options].some((o) => o.value === value)) {
+      el.value = value;
     }
   }
+};
 
-  saveAs() {
-    const name = prompt("Enter new workspace name:");
-    if (name) {
-      this.active = name;
-      Storage.set(name, this.tabs.serialize());
-      this.update();
-    }
-  }
+// ---------------------------------------------------------------------------
+// The workspace being edited
 
-  load() {
-    const data = this.active !== null ? Storage.get(this.active) : null;
-    if (data) {
-      try {
-        this.tabs.deserialize(data);
-      } catch (error) {
-        alert(`Could not load workspace: ${error}`);
-      }
-    }
-  }
-
-  remove() {
-    if (this.active !== null) {
-      Storage.remove(this.active);
-      this.active = null;
-      this.update();
-    }
-  }
-
-  /** Downloads all workspaces as a zip file with one folder each. */
-  async download() {
-    const names = Storage.list();
-    if (names.length === 0) {
-      alert("There are no saved workspaces.");
-      return;
-    }
-    await loadZipLib();
-    const zip = new window.JSZip();
-    const folders = new Set();
-    for (const name of names) {
-      let tabs = [];
-      try {
-        tabs = JSON.parse(Storage.get(name) || "{}").tabs || [];
-      } catch {
-        // skip broken workspaces
-      }
-      const folder = zip.folder(sanitizeFileName(name, folders));
-      const files = new Set();
-      for (const tab of tabs) {
-        folder.file(sanitizeFileName(String(tab.name), files), tab.content);
-      }
-    }
-    const blob = await zip.generateAsync({ type: "blob" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "workspaces.zip";
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
-}
-
-/** The option controls, the run button, and the output. */
-class Controls {
-  constructor() {
-    this.args = {
-      stats: $("stats"),
-      profile: $("profile"),
-      project: $("project"),
-      reasoningMode: $("reasoning-mode"),
-      logLevel: $("log-level"),
-      mode: $("mode"),
-      convert: $("convert"),
-    };
-    this.runButton = $("clingoRun");
-    this.output = $("output");
-    this.pythonSwitch = document.querySelector(
-      '.language-switch input[type="checkbox"]',
-    );
-    this.examples = $("examples");
-  }
-
-  /** Command line arguments for the selected options. */
-  buildArgs() {
-    const { reasoningMode, mode, convert, logLevel, profile, stats, project } =
-      this.args;
-    const args = [];
-    switch (reasoningMode.value) {
-      case "brave":
-        args.push("--opt-mode=optN", "--enum-mode=brave");
-        break;
-      case "cautious":
-        args.push("--opt-mode=optN", "--enum-mode=cautious");
-        break;
-      case "enumerate":
-        args.push("--opt-mode=optN", "0");
-        break;
-    }
-    args.push("--mode", mode.value);
-    args.push("--convert", convert.value);
-    args.push("--log-level", logLevel.value);
-    if (profile.value === "compact") args.push("--profile=compact");
-    if (profile.value === "detailed") args.push("--profile");
-    if (stats.checked) args.push("--stats");
-    if (project.checked) args.push("--project");
-    return args;
-  }
-
-  /** Whether the selected example needs Python. */
-  exampleNeedsPython() {
-    return (
-      this.examples.selectedOptions[0]?.classList.contains("option-py") ??
-      false
-    );
-  }
-
-  hasExample(value) {
-    return [...this.examples.options].some((o) => o.value === value);
-  }
-
-  setBusy(busy) {
-    this.runButton.style.opacity = busy ? "60%" : "100%";
-    this.runButton.classList.toggle("button--loading", busy);
-  }
-}
-
-const tabs = new Tabs();
-const workspaces = new Workspaces(tabs);
-const controls = new Controls();
 const runner = new ClingoRunner();
 
-const run = () => {
-  runner.run({
-    args: [...tabs.options, ...controls.buildArgs()],
-    files: tabs.files(),
-  });
-  // Files with Python switch the runner to Python.
-  controls.pythonSwitch.checked = runner.python;
-};
+/**
+ * Where the workspace came from: {kind: "example"|"saved"|"new", name}.
+ * Saved workspaces are updated as they are edited; the others are only
+ * kept as the page state until another workspace is opened.
+ */
+let source = { kind: "new", name: "" };
+// Whether an example or new workspace was changed since it was opened.
+let dirty = false;
+let options = [];
 
-const editOptions = () => {
-  const input = prompt(
-    "Set advanced clingo options:",
-    formatOptions(tabs.options),
-  );
-  if (input !== null) {
-    tabs.options = parseOptions(input);
-  }
-};
-
-const loadExample = async () => {
-  const path = controls.examples.value;
-  if (controls.exampleNeedsPython()) {
-    controls.pythonSwitch.checked = true;
-    runner.setPython(true);
-  }
-  const response = await fetch(`examples/${encodeURIComponent(path)}`);
-  if (response.ok) {
-    tabs.restore((await response.text()).trim(), path);
-  }
-};
-
-runner.addEventListener("state", (e) =>
-  controls.setBusy(e.detail !== "ready" && e.detail !== "error"),
+const editor = new Editor(
+  { editor: $("pg-editor"), tabs: $("pg-tabs") },
+  {
+    onChange: () => changed(),
+    confirmRemove: async (name) =>
+      (await ask(`Delete the file “${name}”?`, { ok: "Delete" })) !== null,
+  },
 );
-runner.addEventListener("start", () => {
-  controls.output.textContent = "";
-});
-runner.addEventListener("output", (e) => {
-  controls.output.insertAdjacentHTML("beforeend", `${ansiToHtml(e.detail.text)}\n`);
+
+const workspace = () => ({ options, files: editor.files() });
+
+let saveTimer = null;
+const save = () => {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (source.kind === "saved") Store.set(source.name, workspace());
+  Store.setState({ source, dirty, workspace: workspace(), settings: getSettings() });
+};
+
+/** Called after every change: updates the page and saves soon. */
+const changed = ({ edited = true } = {}) => {
+  if (edited && source.kind !== "saved") dirty = true;
+  updateCommandLine();
+  updateWorkspaceControls();
+  // Start the right kind of clingo in the background.
+  runner.setPython(needsPython(editor.files()));
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 300);
+};
+
+/** Shows a workspace in the editor. */
+const open = (newSource, ws) => {
+  source = newSource;
+  dirty = false;
+  options = ws.options;
+  extraOptions.value = formatOptions(options);
+  editor.load(ws.files);
+  // Output of the last run belongs to the previous workspace.
+  output.replaceChildren();
+  statusText.textContent = "";
+  changed({ edited: false });
+};
+
+/** Asks before replacing unsaved changes; true if it is fine. */
+const mayDiscard = async () =>
+  !dirty ||
+  (await ask(
+    "Your changes to this workspace are not saved. Discard them? " +
+      "(Use “Save as…” to keep them.)",
+    { ok: "Discard changes" },
+  )) !== null;
+
+const exampleTitle = (file) =>
+  [...workspaceSelect.querySelectorAll("option")].find((o) => o.value === `example:${file}`)
+    ?.textContent.trim() ?? file;
+
+const openExample = async (file) => {
+  const response = await fetch(`examples/${encodeURIComponent(file)}`);
+  if (!response.ok) {
+    statusText.textContent = `Could not load the example (${response.status}).`;
+    return;
+  }
+  const { options: exampleOptions, text } = extractOptions((await response.text()).trim());
+  open({ kind: "example", name: file }, {
+    options: exampleOptions,
+    files: splitInput(text, file),
+  });
+};
+
+// ---------------------------------------------------------------------------
+// Workspace controls
+
+const updateWorkspaceControls = () => {
+  const names = Store.names();
+  savedGroup.replaceChildren(
+    ...names.map((name) => h("option", { value: `saved:${name}` }, name)),
+  );
+  savedGroup.hidden = names.length === 0;
+  const current = $("pg-current");
+  current.hidden = source.kind !== "new";
+  workspaceSelect.value =
+    source.kind === "new" ? "current" : `${source.kind}:${source.name}`;
+  $("pg-delete").disabled = source.kind !== "saved";
+  savedHint.textContent =
+    source.kind === "saved"
+      ? "Changes are saved in this browser."
+      : dirty
+        ? "Not saved yet."
+        : "";
+};
+
+workspaceSelect.addEventListener("change", async () => {
+  const value = workspaceSelect.value;
+  if (!(await mayDiscard())) {
+    updateWorkspaceControls();
+    return;
+  }
+  save();
+  const [kind, ...rest] = value.split(":");
+  const name = rest.join(":");
+  if (kind === "example") {
+    await openExample(name);
+  } else if (kind === "saved") {
+    const ws = Store.get(name);
+    if (ws) open({ kind: "saved", name }, ws);
+  } else if (kind === "empty") {
+    open({ kind: "new", name: "" }, { options: [], files: [] });
+  }
+  updateWorkspaceControls();
 });
 
-controls.runButton.onclick = run;
-controls.pythonSwitch.onchange = (e) => runner.setPython(e.target.checked);
-controls.examples.onchange = loadExample;
-$("options-edit").onclick = editOptions;
-$("input").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && e.ctrlKey) run();
+$("pg-save-as").addEventListener("click", async () => {
+  const suggestion =
+    source.kind === "saved"
+      ? `${source.name} (copy)`
+      : source.kind === "example"
+        ? exampleTitle(source.name)
+        : "";
+  const name = await ask("Save this workspace in your browser as:", {
+    value: suggestion,
+    ok: "Save",
+  });
+  if (!name) return;
+  if (
+    Store.names().includes(name) &&
+    (await ask(`Replace the saved workspace “${name}”?`, { ok: "Replace" })) === null
+  ) {
+    return;
+  }
+  source = { kind: "saved", name };
+  dirty = false;
+  save();
+  updateWorkspaceControls();
 });
 
-tabs.restore(tabs.initialContent(), "harry-and-sally.lp");
-const example = new URLSearchParams(window.location.search).get("example");
-if (example !== null && controls.hasExample(example)) {
-  controls.examples.value = example;
-  loadExample();
+$("pg-delete").addEventListener("click", async () => {
+  if (source.kind !== "saved") return;
+  const { name } = source;
+  if ((await ask(`Delete the saved workspace “${name}”?`, { ok: "Delete" })) === null) {
+    return;
+  }
+  Store.remove(name);
+  // The files stay in the editor, so a mistake can be undone with Save as.
+  source = { kind: "new", name: "" };
+  dirty = true;
+  save();
+  updateWorkspaceControls();
+});
+
+extraOptions.addEventListener("input", () => {
+  options = parseOptions(extraOptions.value);
+  changed();
+});
+
+for (const el of Object.values(settingControls)) {
+  el.addEventListener("change", () => changed({ edited: false }));
 }
-runner.start();
+
+// ---------------------------------------------------------------------------
+// Files: new, upload, download
+
+$("pg-new-file").addEventListener("click", () => editor.newFile());
+
+let JSZipPromise = null;
+const loadJSZip = () =>
+  (JSZipPromise ??= new Promise((resolve, reject) => {
+    const script = h("script", {
+      src: "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
+      integrity: "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG",
+      crossorigin: "anonymous",
+    });
+    script.onload = () => resolve(window.JSZip);
+    script.onerror = () => {
+      JSZipPromise = null;
+      reject(new Error("could not load JSZip"));
+    };
+    document.head.append(script);
+  }));
+
+/** Reads uploaded files; zip archives contribute the files they contain. */
+const readUploads = async (list) => {
+  const files = [];
+  for (const file of list) {
+    if (/\.zip$/i.test(file.name)) {
+      const JSZip = await loadJSZip();
+      const zip = await JSZip.loadAsync(file);
+      for (const entry of Object.values(zip.files)) {
+        const name = entry.dir ? null : zipEntryName(entry.name);
+        if (name) files.push({ name, content: await entry.async("string") });
+      }
+    } else {
+      files.push({ name: file.name, content: await file.text() });
+    }
+  }
+  return files;
+};
+
+const upload = async (list) => {
+  try {
+    const files = await readUploads(list);
+    if (files.length === 0) return;
+    // An untouched empty workspace is replaced instead of extended.
+    const current = editor.files();
+    const empty = current.length === 1 && current[0].content.trim() === "";
+    if (empty) {
+      editor.load(addFiles([], files));
+      changed();
+    } else {
+      editor.addFiles(addFiles([], files));
+    }
+  } catch (error) {
+    statusText.textContent = `Could not read the files: ${error.message ?? error}`;
+  }
+};
+
+$("pg-upload").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+  upload([...fileInput.files]);
+  fileInput.value = "";
+});
+
+const dropZone = $("pg-editor-panel");
+dropZone.addEventListener("dragover", (e) => {
+  if (![...e.dataTransfer.types].includes("Files")) return;
+  e.preventDefault();
+  dropZone.classList.add("pg-dropping");
+});
+dropZone.addEventListener("dragleave", (e) => {
+  if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove("pg-dropping");
+});
+dropZone.addEventListener("drop", (e) => {
+  if (e.dataTransfer.files.length === 0) return;
+  e.preventDefault();
+  dropZone.classList.remove("pg-dropping");
+  upload([...e.dataTransfer.files]);
+});
+
+$("pg-download").addEventListener("click", async () => {
+  try {
+    const JSZip = await loadJSZip();
+    const zip = new JSZip();
+    const used = new Set();
+    for (const file of editor.files()) {
+      zip.file(sanitizeFileName(file.name, used), file.content);
+    }
+    const blob = await zip.generateAsync({ type: "blob" });
+    const title =
+      source.kind === "saved"
+        ? source.name
+        : source.kind === "example"
+          ? source.name.replace(/\.lp$/, "")
+          : "workspace";
+    const a = h("a", {
+      href: URL.createObjectURL(blob),
+      download: `${sanitizeFileName(title, new Set())}.zip`,
+    });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (error) {
+    statusText.textContent = `Could not create the download: ${error.message ?? error}`;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Running
+
+const args = () => [...options, ...settingsToArgs(getSettings())];
+
+function updateCommandLine() {
+  const names = editor.runFiles().files.map((f) => f.name);
+  commandLine.textContent = formatOptions(["clingo", ...names, ...args()]);
+}
+
+// The files of the current run and the messages clingo printed on stderr.
+let run = null;
+// Locations linked in the output, indexed by the link's data-loc.
+let links = [];
+
+const STATUS = {
+  starting: () =>
+    runner.python
+      ? "Starting clingo with Python… The first start downloads Python and can take a while."
+      : "Starting clingo…",
+  running: () => "Running…",
+  error: () => "clingo could not be started; press Run to try again.",
+};
+
+const updateButtons = () => {
+  stopButton.disabled = runner.current === null && runner.pending === null;
+};
+
+const startRun = () => {
+  const { files, entryOf } = editor.runFiles();
+  run = { files, entryOf, stderr: [], started: performance.now() };
+  editor.clearMessages();
+  runner.run({ args: args(), files });
+  statusText.textContent = runner.state === "running" ? STATUS.running() : STATUS.starting();
+  runButton.classList.add("pg-busy");
+  updateButtons();
+};
+
+runner.addEventListener("state", (e) => {
+  const state = e.detail;
+  // Keep the result of the last run visible while the next worker starts.
+  if (state === "running" || state === "error" || (state === "starting" && runner.pending)) {
+    statusText.textContent = STATUS[state]();
+  }
+  runButton.classList.toggle("pg-busy", state === "running" || runner.pending !== null);
+  updateButtons();
+});
+
+runner.addEventListener("start", () => {
+  output.replaceChildren();
+  links = [];
+});
+
+runner.addEventListener("output", (e) => {
+  const { stream, text } = e.detail;
+  if (stream === "stderr") run?.stderr.push(text);
+  const names = run?.files.map((f) => f.name) ?? [];
+  const html = text.split("\n").map((line) => {
+    const loc = locate(stripAnsi(line), names);
+    if (loc === null) return ansiToHtml(line);
+    links.push(loc);
+    return `<a href="#" class="pg-loc" data-loc="${links.length - 1}" title="Show in editor">${ansiToHtml(line)}</a>`;
+  });
+  output.insertAdjacentHTML("beforeend", `${html.join("\n")}\n`);
+});
+
+runner.addEventListener("done", (e) => {
+  const { status } = e.detail;
+  const seconds = ((performance.now() - (run?.started ?? 0)) / 1000).toFixed(2);
+  statusText.textContent = {
+    exit: `Finished after ${seconds} s.`,
+    stopped: "Stopped.",
+    crashed: "clingo crashed.",
+  }[status];
+  runButton.classList.remove("pg-busy");
+  if (run) {
+    const names = run.files.map((f) => f.name);
+    const messages = parseDiagnostics(stripAnsi(run.stderr.join("\n")), names)
+      .map((m) => ({ ...m, entry: run.entryOf(m.file) }))
+      .filter((m) => m.entry !== null);
+    editor.showMessages(messages);
+    const errors = messages.filter((m) => m.severity === "error").length;
+    if (messages.length > 0) {
+      statusText.textContent += ` ${messages.length} message${messages.length === 1 ? "" : "s"}` +
+        `${errors ? ` (${errors} error${errors === 1 ? "" : "s"})` : ""} marked in the editor.`;
+    }
+  }
+  updateButtons();
+});
+
+output.addEventListener("click", (e) => {
+  const link = e.target.closest(".pg-loc");
+  if (!link || !run) return;
+  e.preventDefault();
+  const loc = links[Number(link.dataset.loc)];
+  const entry = loc && run.entryOf(loc.file);
+  if (entry && editor.entries.includes(entry)) editor.goTo(entry, loc.line, loc.column);
+});
+
+runButton.addEventListener("click", startRun);
+stopButton.addEventListener("click", () => {
+  if (runner.stop()) statusText.textContent = "Stopped.";
+  runButton.classList.remove("pg-busy");
+  updateButtons();
+});
+editor.addShortcut("Ctrl-Enter", "Command-Enter", startRun);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !dialog.open) {
+    e.preventDefault();
+    startRun();
+  }
+});
+window.addEventListener("pagehide", save);
+
+// ---------------------------------------------------------------------------
+// Start
+
+const start = async () => {
+  const example = new URLSearchParams(window.location.search).get("example");
+  const state = Store.state();
+  const isExample = (file) =>
+    [...workspaceSelect.options].some((o) => o.value === `example:${file}`);
+  setSettings(state?.settings);
+
+  if (example !== null && isExample(example)) {
+    await openExample(example);
+  } else if (state?.workspace) {
+    const savedSource = state.source ?? {};
+    const ws = normalizeWorkspace(state.workspace);
+    if (savedSource.kind === "saved" && Store.get(savedSource.name)) {
+      open({ kind: "saved", name: savedSource.name }, Store.get(savedSource.name));
+    } else {
+      const kind = savedSource.kind === "example" && isExample(savedSource.name) ? "example" : "new";
+      open({ kind, name: kind === "example" ? savedSource.name : "" }, ws);
+      dirty = state.dirty === true;
+      updateWorkspaceControls();
+    }
+  } else {
+    await openExample(DEFAULT_EXAMPLE);
+  }
+  runner.start();
+};
+
+start();
 
 // For debugging in the browser console.
-window.clingoPlayground = { tabs, workspaces, controls, runner };
+window.clingoPlayground = { editor, runner, Store };

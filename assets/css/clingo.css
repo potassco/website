@@ -1,252 +1,332 @@
-#output {
-  margin: 10px auto;
-  font:
-    12px/normal "Monaco",
-    "Menlo",
-    "Ubuntu Mono",
-    "Consolas",
-    "source-code-pro",
-    monospace;
-  text-align: left;
+/* The online demo at /clingo/run/ (clingo/run.html). */
+
+/* Use the width of the site header; the editor needs the room. */
+.page-content .wrapper {
+  max-width: 1100px;
 }
-#input {
-  margin: 10px auto;
-  margin-top: 0;
-  text-align: left;
-  font:
-    12px/normal "Monaco",
-    "Menlo",
-    "Ubuntu Mono",
-    "Consolas",
-    "source-code-pro",
-    monospace;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+
+.pg {
+  --pg-border: #d0d7de;
+  --pg-muted: #57606a;
+  --pg-surface: #f6f8fa;
+  --pg-radius: 6px;
+  --pg-mono: "Monaco", "Menlo", "Ubuntu Mono", "Consolas", "source-code-pro", monospace;
+  margin-bottom: 2rem;
 }
-.tab-bar {
+
+/* Rows of controls */
+
+.pg-toolbar,
+.pg-settings,
+.pg-runbar {
   display: flex;
-  align-items: center;
-  border-bottom: 0;
-  padding: 0.5em 1em;
-  position: relative;
-  z-index: 2;
-  margin: 0;
-  padding: 0;
-  align-items: last baseline;
-}
-.tab-add {
-  margin-left: 0.2em;
-  background: #eaeaea;
-  border: 1px solid #e8e8e8;
-  border-radius: 4px;
-  padding: 0.2em 0.3em;
-  cursor: pointer;
-  font-size: 1em;
-  transition: background 0.2s;
-}
-.tab-add:hover {
-  background: #d6d6d6;
-}
-#tabs {
-  display: flex;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  flex: 1;
   flex-wrap: wrap;
-}
-#tabs li {
-  background: #f0f0f0;
-  margin-right: 0.2em;
-  padding: 0.1em 0.4em;
-  border: 1px solid #e8e8e8;
-  border-radius: 4px 4px 0 0;
-  cursor: pointer;
-  font-size: 1em;
-  transition: background 0.2s;
-}
-#tabs li.active {
-  background: #fff;
-  border-bottom: 2px solid #007acc;
-  font-weight: bold;
-}
-.tab-item {
-  display: flex;
   align-items: center;
-  margin-right: 0.5em;
-  padding: 0.3em 0.8em;
-  background: #fff;
-  border: 1px solid #ccc;
-  border-radius: 4px 4px 0 0;
-  cursor: pointer;
-  font-size: 1em;
-  transition: background 0.2s;
-  position: relative;
-  min-width: 6em;
+  gap: 0.5rem 0.75rem;
 }
-.tab-icon {
-  margin-right: 0.5em;
+
+.pg-toolbar {
+  margin-bottom: 0.75rem;
 }
-.tab-name {
+
+.pg-settings {
+  margin-top: 0.75rem;
+}
+
+.pg-spacer {
   flex: 1;
-  margin-right: 0.5em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.tab-close {
-  width: 1.5em;
-  height: 1.5em;
-  border-radius: 50%;
-  background: #ddd;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  color: #888;
-  font-size: 0.7em;
-  cursor: pointer;
-  margin-left: auto;
-  margin-right: 0;
-  padding: 0;
-  display: flex;
+
+.pg-field,
+.pg-check {
+  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  transition:
-    background 0.2s,
-    color 0.2s;
+  gap: 0.25rem 0.4rem;
+  max-width: 100%;
 }
-.tab-close:hover {
-  color: #d00;
-  color: #fff;
+
+.pg-hint {
+  color: var(--pg-muted);
+  font-size: 0.85em;
 }
-.hlist {
-  display: block;
+
+.pg select,
+.pg input[type="text"] {
+  max-width: 100%;
+  font: inherit;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  background: #fff;
 }
-.hlist li {
-  display: inline;
-  padding-right: 0.7em;
-  padding-left: 0.7em;
-}
-.center {
-  text-align: center;
-}
-.option-lua {
-}
-.option-python {
-}
-.language-switch {
-  display: inline-block;
-}
-.label {
-  display: inline-block;
-  margin-left: 8px;
-  width: 60px;
-  text-align: left;
-}
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 36px;
-  height: 20px;
-  vertical-align: middle;
-  transform: translateY(-2px);
-}
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-.slider {
-  position: absolute;
+
+/* Buttons */
+
+.pg-button {
+  font: inherit;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  background: var(--pg-surface);
+  color: var(--text-color);
   cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  transition: 0.4s;
 }
-.slider:before {
-  position: absolute;
+
+.pg-button:hover:not(:disabled) {
+  background: #eaeef2;
+}
+
+.pg-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pg-button--primary {
+  background: var(--navy-color);
+  border-color: var(--navy-color);
+  color: #fff;
+  font-weight: 600;
+}
+
+.pg-button--primary:hover:not(:disabled) {
+  background: var(--blue-color);
+}
+
+.pg button:focus-visible,
+.pg select:focus-visible,
+.pg input:focus-visible,
+.pg-tab:focus-visible,
+.pg summary:focus-visible {
+  outline: 2px solid var(--blue-color);
+  outline-offset: 1px;
+}
+
+/* Running: a small spinner after the label */
+.pg-busy::after {
   content: "";
-  height: 14px; /* Reduced height */
-  width: 14px; /* Reduced width */
-  left: 3px;
-  bottom: 3px;
-  background-color: white;
-  transition: 0.4s;
-}
-input:checked + .slider {
-  background-color: #2196f3;
-}
-input:checked + .slider:before {
-  transform: translateX(16px); /* Adjusted for new width */
-}
-.slider.round {
-  border-radius: 20px;
-}
-.slider.round:before {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: 0.5em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
   border-radius: 50%;
+  vertical-align: -0.05em;
+  animation: pg-spin 0.8s linear infinite;
 }
-.button {
-  position: relative;
-}
-.button--loading::after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border: 4px solid transparent;
-  border-top-color: #999;
-  border-radius: 50%;
-  animation: button-loading-spinner 1s ease infinite;
-}
-@keyframes button-loading-spinner {
+
+@keyframes pg-spin {
   to {
-    transform: translate(-50%, -50%) rotate(360deg);
+    transform: rotate(360deg);
   }
 }
-.workspace-list-item.selected {
-  background: #e0e0e0;
-  font-weight: bold;
+
+/* Editor with file tabs */
+
+.pg-editor-panel {
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  overflow: hidden;
 }
-.workspace-menu {
-  display: inline-block;
-  position: relative;
+
+.pg-editor-panel.pg-dropping {
+  outline: 2px dashed var(--blue-color);
+  outline-offset: 2px;
 }
-#workspace-menu-dropdown {
-  display: none;
-  position: absolute;
-  background: #fff;
-  border: 1px solid #ccc;
-  z-index: 10;
-  min-width: 180px;
-  right: 0;
+
+.pg-tabbar {
+  display: flex;
+  align-items: stretch;
+  background: var(--pg-surface);
+  border-bottom: 1px solid var(--pg-border);
 }
-#workspace-list {
-  max-height: 150px;
-  overflow-y: auto;
-  margin-bottom: 4px;
+
+.pg-tabs {
+  display: flex;
+  flex-wrap: wrap;
 }
-.workspace-buttons {
-  gap: 4px;
-  margin-bottom: 4px;
+
+.pg-tab {
+  display: flex;
   align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.8rem;
+  border-right: 1px solid var(--pg-border);
+  font-family: var(--pg-mono);
+  font-size: 0.85em;
+  color: var(--pg-muted);
+  cursor: pointer;
+  user-select: none;
 }
-.workspace-buttons button:disabled {
-  opacity: 0.5;
-  filter: grayscale(1);
-  cursor: not-allowed;
+
+.pg-tab:hover {
+  background: #eaeef2;
 }
-.clingo-output {
-  margin-top: 12px;
-  margin-bottom: 2rem;
-  padding: 8px;
-  border: 1px solid #ccc;
-  background: #f9f9f9;
+
+.pg-tab--active {
+  background: #fff;
+  color: var(--text-color);
+  box-shadow: inset 0 -2px 0 var(--blue-color);
+}
+
+.pg-tab-input {
+  font: inherit;
+  padding: 0 0.2rem;
+}
+
+.pg-tab-close,
+.pg-new-file {
+  border: 0;
+  background: none;
+  color: var(--pg-muted);
+  cursor: pointer;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.pg-tab-close {
+  padding: 0.15rem 0.3rem;
+  visibility: hidden;
+}
+
+.pg-tab:hover .pg-tab-close,
+.pg-tab--active .pg-tab-close,
+.pg-tab-close:focus-visible {
+  visibility: visible;
+}
+
+.pg-new-file {
+  padding: 0 0.8rem;
+  font-size: 1.2em;
+}
+
+.pg-tab-close:hover,
+.pg-new-file:hover {
+  background: #d8dee4;
+  color: var(--text-color);
+}
+
+.pg-editor {
+  font: 13px/1.4 var(--pg-mono);
+}
+
+/* Messages from the last run, see editor.js */
+.pg-mark {
+  position: absolute;
+}
+
+.pg-mark--error {
+  background: rgba(207, 34, 46, 0.12);
+  border-bottom: 2px solid rgba(207, 34, 46, 0.7);
+}
+
+.pg-mark--warning {
+  background: rgba(154, 103, 0, 0.1);
+  border-bottom: 2px solid rgba(154, 103, 0, 0.6);
+}
+
+/* More options */
+
+.pg-more {
+  margin-top: 0.75rem;
+}
+
+.pg-more summary {
+  cursor: pointer;
+  color: var(--pg-muted);
+  width: fit-content;
+}
+
+.pg-more[open] {
+  padding: 0 0 0.25rem;
+}
+
+.pg-extra {
+  display: flex;
+  margin-top: 0.75rem;
+}
+
+.pg-extra input {
+  flex: 1;
+  font-family: var(--pg-mono) !important;
+  font-size: 0.9em !important;
+}
+
+.pg-more .pg-hint {
+  margin: 0.4rem 0 0;
+}
+
+/* Run bar, command line, and output */
+
+.pg-runbar {
+  margin-top: 1rem;
+}
+
+.pg-status {
+  color: var(--pg-muted);
+}
+
+.pg-command-line {
+  margin: 0.5rem 0 0;
+  font-size: 0.85em;
+  color: var(--pg-muted);
+}
+
+.pg-command-line code {
+  font-family: var(--pg-mono);
+  overflow-wrap: anywhere;
+}
+
+.pg-output {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.8rem;
+  min-height: 4rem;
+  max-height: 32rem;
+  overflow: auto;
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  background: var(--pg-surface);
+  font: 12px/1.45 var(--pg-mono);
   white-space: pre-wrap;
-  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+
+.pg-loc {
+  color: inherit;
+  text-decoration: underline dotted;
+}
+
+.pg-loc:hover {
+  text-decoration: underline;
+}
+
+/* Dialogs */
+
+.pg-dialog {
+  min-width: min(26rem, 90vw);
+  padding: 1.2rem;
+  border: 1px solid var(--pg-border);
+  border-radius: var(--pg-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.pg-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.pg-dialog p {
+  margin: 0 0 0.8rem;
+}
+
+.pg-dialog input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pg-dialog-buttons {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.5rem;
+  margin-top: 1rem;
 }

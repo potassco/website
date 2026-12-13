@@ -115,3 +115,16 @@ for (const program of programs().filter((p) => !needsPython(p.files))) {
     assertSuccess(program, await runClingo(program.files, program.options));
   });
 }
+
+test("errors from real clingo are located in the files", async () => {
+  const { parseDiagnostics } = await import("../assets/js/clingo/diagnostics.js");
+  const files = [
+    { name: "a.lp", type: "clingo", content: "a :- b.\np(X) :- q.\n" },
+    { name: "b.lp", type: "clingo", content: "c.\nx :- y(.\n" },
+  ];
+  const { stderr } = await runClingo(files, []);
+  const found = parseDiagnostics(stderr, ["a.lp", "b.lp"]).map(
+    (d) => `${d.file}:${d.line}:${d.severity}`,
+  );
+  assert.ok(found.includes("b.lp:2:error"), stderr);
+});
