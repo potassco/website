@@ -268,7 +268,9 @@ export class Editor {
     input.setSelectionRange(0, dot > 0 ? dot : entry.name.length);
 
     let done = false;
-    const finish = (accept) => {
+    // `toEditor`: go on typing in the editor, as after Enter or Escape.
+    // Not when the user clicked or tabbed elsewhere: the focus stays there.
+    const finish = (accept, toEditor) => {
       if (done) return;
       done = true;
       // Only .lp and .py files make sense: keep the type if the new name
@@ -285,15 +287,15 @@ export class Editor {
       }
       label.textContent = entry.name;
       entry.tab.draggable = true;
-      this.ace.focus();
+      if (toEditor) this.ace.focus();
     };
-    input.addEventListener("blur", () => finish(true));
+    input.addEventListener("blur", () => finish(true, false));
     input.addEventListener("click", (e) => e.stopPropagation());
     input.addEventListener("dblclick", (e) => e.stopPropagation());
     input.addEventListener("keydown", (e) => {
       e.stopPropagation();
-      if (e.key === "Enter") finish(true);
-      if (e.key === "Escape") finish(false);
+      if (e.key === "Enter") finish(true, true);
+      if (e.key === "Escape") finish(false, true);
     });
   }
 
