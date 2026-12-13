@@ -152,8 +152,10 @@ export class Editor {
         ondragstart: (e) => {
           this.dragged = entry;
           e.dataTransfer.effectAllowed = "move";
-          // Firefox only starts dragging when some data is set.
-          e.dataTransfer.setData("text/plain", entry.name);
+          // Firefox only starts dragging when some data is set. It is not
+          // plain text, so that a tab dropped on the program or on a text
+          // field is not inserted there as its name.
+          e.dataTransfer.setData("application/x-clingo-tab", entry.name);
         },
         ondragover: (e) => {
           if (this.dragged === null) return;
