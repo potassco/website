@@ -958,7 +958,8 @@ stopButton.addEventListener("click", () => {
 });
 editor.addShortcut("Ctrl-Enter", "Command-Enter", startRun);
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !dialog.open) {
+  // Not behind an open dialog (a question or the list of options).
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !document.querySelector("dialog[open]")) {
     e.preventDefault();
     startRun();
   }
