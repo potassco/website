@@ -111,6 +111,19 @@ export const matchesQuery = (option, query) => {
 };
 
 /**
+ * Whether every word of the query occurs in the option's name, as in
+ * "models" for "-n,--models <n>"; such options are listed first.
+ *
+ * @param {{syntax: string}} option
+ * @param {string} query
+ */
+export const matchesName = (option, query) => {
+  const words = query.toLowerCase().split(/\s+/).filter((w) => w !== "");
+  const name = option.syntax.toLowerCase();
+  return words.length > 0 && words.every((word) => name.includes(word));
+};
+
+/**
  * Adds an option to a command line string.
  *
  * @param {string} line - e.g. "3"

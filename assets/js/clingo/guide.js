@@ -15,6 +15,8 @@
 
 import { ansiToHtml } from "./ansi.js";
 import { extractOptions, formatOptions, parseOptions } from "./options.js";
+import { appendOption } from "./help.js";
+import { createOptionsBrowser } from "./options-browser.js";
 import { ClingoRunner } from "./runner.js";
 
 const runner = new ClingoRunner();
@@ -44,15 +46,28 @@ const setLabel = (button, label) => {
 const settings = (() => {
   const dialog = document.getElementById("clingo-settings-modal");
   const input = document.getElementById("clingo-options-input");
+  const saveButton = document.getElementById("clingo-settings-save");
   let current = null;
 
-  document.getElementById("clingo-settings-save").onclick = () => {
+  // Clicking an option adds it to the field; options that need a value end
+  // in "=" or a space, so the value can be typed right away.
+  const browser = createOptionsBrowser({
+    addTitle: "Add {} to the options",
+    onAdd: (insert) => {
+      input.value = appendOption(input.value, insert);
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    },
+  });
+  dialog.insertBefore(browser.element, saveButton.parentElement);
+
+  saveButton.onclick = () => {
     if (current) current.options = parseOptions(input.value);
     dialog.close();
   };
   document.getElementById("clingo-settings-cancel").onclick = () => dialog.close();
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") document.getElementById("clingo-settings-save").click();
+    if (e.key === "Enter") saveButton.click();
   });
   // Escape closes the dialog by itself; afterwards the focus returns to
   // the button that opened it.
@@ -66,6 +81,7 @@ const settings = (() => {
       input.value = formatOptions(block.options);
       dialog.showModal();
       input.select();
+      browser.show({ focus: false });
     },
   };
 })();

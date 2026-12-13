@@ -3,6 +3,7 @@ layout: page
 title: Running clingo
 css:
   - /assets/css/clingo.css
+  - /assets/css/clingo-options.css
 permalink: /clingo/run/
 ---
 
@@ -134,22 +135,9 @@ permalink: /clingo/run/
   <dialog class="pg-dialog pg-options-dialog" id="pg-options-dialog" aria-labelledby="pg-options-title">
     <div class="pg-options-head">
       <h2 id="pg-options-title">clingo options</h2>
-      <label class="pg-field" title="How many of clingo's options to list, like clingo --help=1, 2, or 3">
-        Show
-        <select id="pg-options-level">
-          <option value="1" selected>basic options</option>
-          <option value="2">more options</option>
-          <option value="3">all options</option>
-        </select>
-      </label>
       <form method="dialog"><button class="pg-button">Close</button></form>
     </div>
-    <div class="pg-search">
-      <input type="search" id="pg-options-search" spellcheck="false" autocomplete="off"
-        placeholder="Search, for example: models, heuristic, --const" aria-label="Search options">
-      <button type="button" class="pg-search-clear" id="pg-options-clear" title="Clear the search" aria-label="Clear the search" hidden>×</button>
-    </div>
-    <div class="pg-options-list" id="pg-options-list"></div>
+    <!-- options-browser.js adds the search and the list here. -->
   </dialog>
 
   <dialog class="pg-dialog" id="pg-dialog" aria-labelledby="pg-dialog-message">

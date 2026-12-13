@@ -2,15 +2,13 @@
 layout: default
 ---
 
+<link rel="stylesheet" href="{{ '/assets/css/clingo-options.css' | relative_url }}">
 <dialog class="clingo-settings" id="clingo-settings-modal" aria-labelledby="clingo-settings-title">
   <h2 id="clingo-settings-title">Command line options</h2>
   <input type="text" id="clingo-options-input" spellcheck="false" autocomplete="off"
-    aria-describedby="clingo-settings-hint">
-  <p id="clingo-settings-hint">
-    For example <code>0</code> to show all answer sets or
-    <code>--opt-mode=optN</code>. See the
-    <a href="{{ '/clingo/run/#options' | relative_url }}" target="_blank">list of all options</a>.
-  </p>
+    aria-labelledby="clingo-settings-title">
+  <p>Type options above or click one below to add it.</p>
+  <!-- options-browser.js adds the search and the list of options here. -->
   <div class="clingo-settings-buttons">
     <button type="button" id="clingo-settings-cancel">Cancel</button>
     <button type="button" id="clingo-settings-save">Save</button>

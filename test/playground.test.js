@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fc from "fast-check";
 
 import { locate, parseDiagnostics } from "../assets/js/clingo/diagnostics.js";
-import { appendOption, matchesQuery, optionInsert, parseHelp } from "../assets/js/clingo/help.js";
+import { appendOption, matchesName, matchesQuery, optionInsert, parseHelp } from "../assets/js/clingo/help.js";
 import { argsToSettings, DEFAULT_SETTINGS, settingsToArgs } from "../assets/js/clingo/options.js";
 import {
   addFiles,
@@ -293,6 +293,10 @@ test("searching options matches every word", () => {
   assert.ok(matchesQuery(option, "OPTIM  algorithm"));
   assert.ok(matchesQuery(option, "optn"));
   assert.ok(!matchesQuery(option, "optimization heuristic"));
+  assert.ok(matchesName({ syntax: "-n,--models <n>" }, "MODELS"));
+  assert.ok(matchesName({ syntax: "--opt-mode=<arg>" }, "opt mode"));
+  assert.ok(!matchesName({ syntax: "--enum-mode=<arg>" }, "models"));
+  assert.ok(!matchesName({ syntax: "--models" }, "  "));
 });
 
 const settingsArb = fc.record({

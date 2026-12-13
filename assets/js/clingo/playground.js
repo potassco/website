@@ -15,7 +15,8 @@ import { ansiToHtml, stripAnsi } from "./ansi.js";
 import { locate, parseDiagnostics } from "./diagnostics.js";
 import { h } from "./dom.js";
 import { Editor } from "./editor.js";
-import { appendOption, matchesQuery, parseHelp } from "./help.js";
+import { appendOption } from "./help.js";
+import { createOptionsBrowser } from "./options-browser.js";
 import {
   argsToSettings,
   extractOptions,
@@ -23,7 +24,7 @@ import {
   parseOptions,
   settingsToArgs,
 } from "./options.js";
-import { ClingoRunner, WORKER_URLS } from "./runner.js";
+import { ClingoRunner } from "./runner.js";
 import { packWorkspace, SHARE_KEY, sharedFromHash, unpackWorkspace } from "./share.js";
 import { needsPython, sanitizeFileName, splitInput } from "./tabs.js";
 import {
@@ -395,136 +396,22 @@ extraOptions.addEventListener("input", () => {
 // Browsing clingo's options
 
 const optionsDialog = $("pg-options-dialog");
-const optionsSearch = $("pg-options-search");
-const optionsList = $("pg-options-list");
-const optionsLevel = $("pg-options-level");
-
-/**
- * Runs `clingo --help=<level>` in a worker of its own, so that a running
- * program is not disturbed; resolves to the parsed sections. Level 1 lists
- * the common options, 2 more, and 3 all of them.
- */
-const helpPromises = new Map();
-const loadHelp = (level) => {
-  if (!helpPromises.has(level)) helpPromises.set(level, runHelp(level));
-  return helpPromises.get(level);
-};
-const runHelp = (level) =>
-  new Promise((resolve, reject) => {
-    const worker = new Worker(WORKER_URLS.clingo);
-    const lines = [];
-    worker.onmessage = ({ data }) => {
-      if (data.type === "ready") worker.postMessage({ type: "init" });
-      else if (data.type === "init") worker.postMessage({ type: "run", files: [], args: [`--help=${level}`] });
-      else if (data.type === "stdout") lines.push(data.value);
-      else if (data.type === "exit" || data.type === "error") {
-        worker.terminate();
-        const sections = parseHelp(lines.join("\n"));
-        if (sections.length > 0) resolve(sections);
-        else {
-          helpPromises.delete(level);
-          reject(new Error(data.value ?? "no options found"));
-        }
-      }
-    };
-    worker.onerror = () => {
-      worker.terminate();
-      helpPromises.delete(level);
-      reject(new Error("could not start clingo"));
-    };
-  });
-
-const addOption = (insert) => {
-  extraOptions.value = appendOption(extraOptions.value, insert);
-  extraOptions.dispatchEvent(new Event("input"));
-  optionsDialog.close();
-  // Options that need a value end in "=" or a space: type it right away.
-  extraOptions.focus();
-  extraOptions.setSelectionRange(extraOptions.value.length, extraOptions.value.length);
-};
-
-const optionRow = (option) =>
-  h(
-    "div",
-    { class: "pg-option" },
-    h(
-      "button",
-      {
-        type: "button",
-        class: "pg-option-add",
-        title: `Add ${option.insert.trim()} to the additional options`,
-        onclick: () => addOption(option.insert),
-      },
-      h("span", { class: "pg-option-syntax" }, option.syntax),
-      h("span", { class: "pg-option-summary" }, option.summary),
-    ),
-    option.details
-      ? h("details", {}, h("summary", {}, "Details"), h("pre", {}, option.details))
-      : null,
-  );
-
-const showOptions = (sections) => {
-  const query = optionsSearch.value.trim();
-  const parts = [];
-  for (const section of sections) {
-    const rows = section.options.filter((o) => matchesQuery(o, query)).map(optionRow);
-    if (rows.length > 0) parts.push(h("h3", {}, section.name), ...rows);
-  }
-  optionsList.replaceChildren(
-    ...(parts.length > 0
-      ? parts
-      : [
-          h(
-            "p",
-            { class: "pg-options-message" },
-            optionsLevel.value === "3"
-              ? "No option matches your search."
-              : "No option matches your search here; choose “all options” to search all of them.",
-          ),
-        ]),
-  );
-};
-
-const refreshOptions = async () => {
-  const level = optionsLevel.value;
-  if (!helpPromises.has(level)) {
-    optionsList.replaceChildren(h("p", { class: "pg-options-message" }, "Loading clingo’s options…"));
-  }
-  try {
-    const sections = await loadHelp(level);
-    // Ignore answers for a level that is no longer selected.
-    if (level === optionsLevel.value) showOptions(sections);
-  } catch (error) {
-    optionsList.replaceChildren(
-      h("p", { class: "pg-options-message" }, `Could not load the options: ${error.message ?? error}`),
-    );
-  }
-};
+const optionsBrowser = createOptionsBrowser({
+  addTitle: "Add {} to the additional options",
+  onAdd: (insert) => {
+    extraOptions.value = appendOption(extraOptions.value, insert);
+    extraOptions.dispatchEvent(new Event("input"));
+    optionsDialog.close();
+    // Options that need a value end in "=" or a space: type it right away.
+    extraOptions.focus();
+    extraOptions.setSelectionRange(extraOptions.value.length, extraOptions.value.length);
+  },
+});
+optionsDialog.append(optionsBrowser.element);
 
 $("pg-browse-options").addEventListener("click", () => {
   optionsDialog.showModal();
-  optionsSearch.focus();
-  optionsSearch.select();
-  optionsClear.hidden = optionsSearch.value === "";
-  refreshOptions();
-});
-const optionsClear = $("pg-options-clear");
-optionsSearch.addEventListener("input", () => {
-  optionsClear.hidden = optionsSearch.value === "";
-  refreshOptions();
-});
-optionsClear.addEventListener("click", () => {
-  optionsSearch.value = "";
-  optionsClear.hidden = true;
-  optionsSearch.focus();
-  refreshOptions();
-});
-optionsLevel.addEventListener("change", refreshOptions);
-// Enter adds the first match, so searching and adding needs no mouse.
-optionsSearch.addEventListener("keydown", (e) => {
-  if (e.key !== "Enter") return;
-  e.preventDefault();
-  optionsList.querySelector(".pg-option-add")?.click();
+  optionsBrowser.show();
 });
 
 for (const el of Object.values(settingControls)) {
@@ -1042,12 +929,6 @@ const start = async () => {
     }
   }
   await openShared();
-  // The guide links here with #options to show the list of options.
-  if (window.location.hash === "#options") {
-    history.replaceState(null, "", window.location.pathname + window.location.search);
-    document.querySelector(".pg-more").open = true;
-    $("pg-browse-options").click();
-  }
   runner.start();
 };
 

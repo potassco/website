@@ -11,6 +11,7 @@ build step.
 | `workspace.js` | Workspace data: file types, names, stored formats, zip entries. |
 | `diagnostics.js` | Finds error locations in clingo's and Python's messages. |
 | `dom.js` | `h()`, a small helper to create elements. |
+| `options-browser.js` | The searchable list of clingo's options, built from `clingo --help`; used by the demo and the guide. Styles in `assets/css/clingo-options.css`. |
 | `guide.js` | Turns `.clingo-code` blocks of the guide into runnable editors; while a block runs, its ▶ becomes ■ to stop it, and a run is stopped after 1,000 output lines. |
 | `runner.js` | Runs jobs in a worker; shared by both pages. |
 | `worker.js` | Worker with plain clingo (WebAssembly). |
@@ -103,8 +104,6 @@ the other modules so that it can be tested.
   clingo reads the files in.
 - Share links carry the whole workspace, compressed, after `#w=`; the page
   opens it as an unsaved workspace and removes it from the address.
-- `/clingo/run/#options` opens the list of options right away; the guide's
-  option dialog links there.
 - Output beyond 200 lines waits behind "Show more" and "Skip to the end",
   which keeps showing the latest lines while clingo runs. Once the run is
   over, "Show all" shows everything kept: of the lines not shown, the last
