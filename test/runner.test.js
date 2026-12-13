@@ -164,6 +164,12 @@ test("a crashed worker is replaced on the next run", () => {
   world.crash(world.workers[0]);
   assert.equal(runner.state, "error");
   assert.match(seen.output.at(-1).text, /boom/);
+  // The waiting job is given up, so nothing looks busy and it cannot
+  // start later by surprise.
+  assert.equal(runner.pending, null);
+  runner.start();
+  world.drain();
+  assert.equal(seen.started.length, 0);
   world.drain();
   runner.run({ args: [], files: [file(false)] });
   world.drain();
@@ -221,7 +227,8 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
         const submitted = [];
         // Python mode the runner should use if a job does not say.
         let python = false;
-        // Number of jobs submitted when stop() last stopped something.
+        // Number of jobs submitted when stop() last stopped something, or
+        // when clingo last failed and gave up the waiting job.
         let stopped = -1;
 
         const check = () => {
@@ -252,6 +259,12 @@ test("fuzz: the runner follows the protocol whatever happens", () =>
           assert.equal(seen.done.length, seen.started.length - running);
           seen.done.forEach((d, i) => assert.equal(d.job, seen.started[i]));
           if (running) assert.equal(runner.current, seen.started.at(-1));
+          // After a failure nothing runs or waits.
+          if (runner.state === "error") {
+            assert.equal(runner.current, null);
+            assert.equal(runner.pending, null);
+            stopped = submitted.length;
+          }
         };
 
         for (const a of actions) {

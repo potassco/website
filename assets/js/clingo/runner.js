@@ -174,6 +174,8 @@ export class ClingoRunner extends EventTarget {
       worker = this.createWorker(python);
     } catch (error) {
       this.worker = null;
+      // The waiting job is given up: the user has to run again.
+      this.pending = null;
       this.#output("stderr", `could not start clingo: ${error}`);
       this.#setState("error");
       return;
@@ -198,6 +200,8 @@ export class ClingoRunner extends EventTarget {
     this.cancelSlow();
     this.worker?.terminate();
     this.worker = null;
+    // A job waiting for this start is given up: the user has to run again.
+    this.pending = null;
     this.#output("stderr", `clingo crashed: ${message}`);
     this.#finish("crashed");
     this.#setState("error");
