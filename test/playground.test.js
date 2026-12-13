@@ -362,3 +362,31 @@ test("the workspace file is read back", () => {
     ["b.lp", "a.lp", "x.lp"],
   );
 });
+
+test("fuzz: shared workspaces come back from their links", async () => {
+  const { packWorkspace, sharedFromHash, unpackWorkspace } = await import("../assets/js/clingo/share.js");
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(fc.string()),
+      fc.array(fc.record({ name: fc.string(), content: fc.string({ unit: "binary" }) }), { minLength: 1 }),
+      async (options, files) => {
+        const ws = normalizeWorkspace({ options, files });
+        const packed = await packWorkspace(ws);
+        assert.match(packed, /^[\w-]*$/, "safe in a link");
+        assert.equal(sharedFromHash(`#w=${packed}`), packed);
+        assert.deepEqual(await unpackWorkspace(packed), ws);
+      },
+    ),
+    { numRuns: Math.min(numRuns, 2000) },
+  );
+});
+
+test("broken share links are rejected", async () => {
+  const { packWorkspace, sharedFromHash, unpackWorkspace } = await import("../assets/js/clingo/share.js");
+  const packed = await packWorkspace({ options: [], files: [{ name: "a.lp", content: "a.\n".repeat(50) }] });
+  await assert.rejects(unpackWorkspace(packed.slice(0, packed.length / 2)));
+  await assert.rejects(unpackWorkspace("not a workspace"));
+  await assert.rejects(unpackWorkspace(await packWorkspace({ options: [], files: [] })));
+  assert.equal(sharedFromHash("#other=1"), null);
+  assert.equal(sharedFromHash(""), null);
+});

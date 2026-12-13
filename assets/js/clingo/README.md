@@ -18,6 +18,7 @@ build step.
 | `pyclingo.js` | The Pyodide part of `pyworker.js`, shared with the tests. |
 | `ansi.js` | Colored terminal output to HTML. |
 | `options.js` | Command lines, `%%% Options:` lines, the demo's settings. |
+| `share.js` | Share links: a workspace packed into `#w=...`. |
 | `help.js` | clingo's options from `clingo --help=3`, for the demo's option list. |
 | `tabs.js` | `%%% Tab:` markers, file names, Python detection. |
 | `mode-clingo.js` | Ace highlighting for clingo (see below). |
@@ -98,6 +99,11 @@ the other modules so that it can be tested.
   their own settings.
 - Tabs can be dragged, or moved with Shift+←/→; their order is the order
   clingo reads the files in.
+- Share links carry the whole workspace, compressed, after `#w=`; the page
+  opens it as an unsaved workspace and removes it from the address.
+- Output beyond 1,000 lines waits behind "Show more" and "Skip to the end";
+  of the lines not shown, the last 20,000 are kept.
+- An edited example can be reverted to the original.
 - Downloaded zips contain `workspace.txt` with the file order and the
   options (`files: ...` and `options: ...` lines); uploading the zip
   restores both.

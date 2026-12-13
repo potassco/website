@@ -111,6 +111,10 @@ data. It is stored only because it is needed for the editor you are using
 Programs you run in the online demo or the guide are executed entirely in
 your browser and are not sent to any server.
 
+If you use “Share” in the online demo, the workspace is put into the link
+itself, after the `#` sign. Browsers do not send this part of a link to the
+server, so the workspace reaches only the people you give the link to.
+
 ## 7. Links to other websites
 
 This website links to other websites, for example to GitHub, YouTube, and

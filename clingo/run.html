@@ -36,10 +36,12 @@ permalink: /clingo/run/
     <button type="button" class="pg-button" id="pg-save-as">Save as…</button>
     <button type="button" class="pg-button" id="pg-delete">Delete</button>
     <span class="pg-hint" id="pg-saved-hint"></span>
+    <button type="button" class="pg-link-button" id="pg-revert" title="Discard your changes and load the example again" hidden>Revert</button>
     <span class="pg-spacer"></span>
     <button type="button" class="pg-button" id="pg-upload" title="Add .lp, .py, or .zip files; you can also drop files on the editor">Upload…</button>
     <input type="file" id="pg-file-input" multiple accept=".lp,.py,.txt,.zip" hidden>
     <button type="button" class="pg-button" id="pg-download" title="Download the files as a zip archive">Download</button>
+    <button type="button" class="pg-button" id="pg-share" title="Get a link that opens a copy of this workspace">Share</button>
   </div>
 
   <div class="pg-editor-panel" id="pg-editor-panel">
@@ -122,6 +124,11 @@ permalink: /clingo/run/
   <p class="pg-command-line">Command line: <code id="pg-command"></code></p>
 
   <pre class="pg-output" id="pg-output" aria-label="Output"></pre>
+  <div class="pg-output-more" id="pg-output-more" hidden>
+    <span id="pg-output-more-text"></span>
+    <button type="button" class="pg-button" id="pg-output-next">Show more</button>
+    <button type="button" class="pg-button" id="pg-output-end">Skip to the end</button>
+  </div>
 
   <dialog class="pg-dialog pg-options-dialog" id="pg-options-dialog" aria-labelledby="pg-options-title">
     <div class="pg-options-head">

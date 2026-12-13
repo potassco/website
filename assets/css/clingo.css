@@ -318,6 +318,35 @@
   overflow-wrap: anywhere;
 }
 
+.pg-output-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--pg-muted);
+  font-size: 0.9em;
+}
+
+.pg-output-more[hidden] {
+  display: none;
+}
+
+.pg-output-skipped {
+  color: var(--pg-muted);
+  font-style: italic;
+}
+
+.pg-link-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--blue-color);
+  font-size: 0.85em;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .pg-loc {
   color: inherit;
   text-decoration: underline dotted;

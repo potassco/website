@@ -24,6 +24,7 @@ import {
   settingsToArgs,
 } from "./options.js";
 import { ClingoRunner, WORKER_URLS } from "./runner.js";
+import { packWorkspace, SHARE_KEY, sharedFromHash, unpackWorkspace } from "./share.js";
 import { needsPython, sanitizeFileName, splitInput } from "./tabs.js";
 import {
   addFiles,
@@ -226,7 +227,7 @@ const open = (newSource, ws) => {
   setOptions(ws.options);
   editor.load(ws.files);
   // Output of the last run belongs to the previous workspace.
-  output.replaceChildren();
+  resetOutput();
   statusText.textContent = "";
   changed({ edited: false });
 };
@@ -271,6 +272,7 @@ const updateWorkspaceControls = () => {
   workspaceSelect.value =
     source.kind === "new" ? "current" : `${source.kind}:${source.name}`;
   $("pg-delete").disabled = source.kind !== "saved";
+  $("pg-revert").hidden = !(source.kind === "example" && dirty);
   savedHint.textContent =
     source.kind === "saved"
       ? "Changes are saved in this browser."
@@ -325,6 +327,12 @@ $("pg-save-as").addEventListener("click", async () => {
   dirty = false;
   save();
   updateWorkspaceControls();
+});
+
+$("pg-revert").addEventListener("click", async () => {
+  if (source.kind !== "example") return;
+  const answer = await ask("Discard your changes and load the example again?", { ok: "Revert" });
+  if (answer !== null) await openExample(source.name);
 });
 
 $("pg-delete").addEventListener("click", async () => {
@@ -589,6 +597,59 @@ $("pg-download").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------------------
+// Share links
+
+// Links longer than this may be cut by mail programs and chats.
+const LONG_LINK = 8000;
+
+$("pg-share").addEventListener("click", async () => {
+  try {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = `${SHARE_KEY}=${await packWorkspace(workspace())}`;
+    const link = url.href;
+    const note =
+      link.length > LONG_LINK
+        ? " The link is long; some mail programs and chats may cut it, so a zip download may work better."
+        : "";
+    const answer = await ask(
+      `Anyone with this link can open a copy of this workspace, with its files and options. ` +
+        `The workspace is stored in the link itself, not on a server.${note}`,
+      { value: link, ok: "Copy link" },
+    );
+    if (answer === null) return;
+    await navigator.clipboard.writeText(link);
+    statusText.textContent = "Link copied.";
+  } catch (error) {
+    statusText.textContent = `Could not create the link: ${error.message ?? error}`;
+  }
+});
+
+/** Opens the workspace in the page's link, if it has one. */
+const openShared = async () => {
+  const packed = sharedFromHash(window.location.hash);
+  if (packed === null) return;
+  // Reloading the page should not open the shared workspace again.
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+  let ws;
+  try {
+    ws = await unpackWorkspace(packed);
+  } catch {
+    statusText.textContent = "The link does not contain a valid workspace; it may have been cut.";
+    return;
+  }
+  if (!(await mayDiscard())) return;
+  save();
+  open({ kind: "new", name: "" }, ws);
+  // Not saved yet: keeping it needs Save as.
+  dirty = true;
+  save();
+  updateWorkspaceControls();
+  statusText.textContent = "Opened a shared workspace. Use “Save as…” to keep it in this browser.";
+};
+window.addEventListener("hashchange", openShared);
+
+// ---------------------------------------------------------------------------
 // Running
 
 const args = () => workspaceOptions();
@@ -636,22 +697,99 @@ runner.addEventListener("state", (e) => {
   updateButtons();
 });
 
-runner.addEventListener("start", () => {
+// Long output, like the models of a big search, would make the page slow:
+// only the first lines are shown, and the user decides whether to see more.
+const OUTPUT_CHUNK = 1000;
+// Lines kept that are not shown yet; earlier ones are dropped, so the end
+// of the output (the result and statistics) is always kept.
+const OUTPUT_KEEP = 20000;
+const moreBar = $("pg-output-more");
+// How many lines may be shown, the lines waiting, and how many were dropped.
+let allowed = OUTPUT_CHUNK;
+let shown = 0;
+let waiting = [];
+let dropped = 0;
+let moreScheduled = false;
+
+const resetOutput = () => {
   output.replaceChildren();
   links = [];
-});
+  allowed = OUTPUT_CHUNK;
+  shown = 0;
+  waiting = [];
+  dropped = 0;
+  updateMoreBar();
+};
 
-runner.addEventListener("output", (e) => {
-  const { stream, text } = e.detail;
-  if (stream === "stderr") run?.stderr.push(text);
+const showLines = (lines) => {
   const names = run?.files.map((f) => f.name) ?? [];
-  const html = text.split("\n").map((line) => {
+  const html = lines.map((line) => {
     const loc = locate(stripAnsi(line), names);
     if (loc === null) return ansiToHtml(line);
     links.push(loc);
     return `<a href="#" class="pg-loc" data-loc="${links.length - 1}" title="Show in editor">${ansiToHtml(line)}</a>`;
   });
   output.insertAdjacentHTML("beforeend", `${html.join("\n")}\n`);
+  shown += lines.length;
+};
+
+const skippedNote = (count) =>
+  `<span class="pg-output-skipped">… ${count.toLocaleString("en")} lines not shown …</span>\n`;
+
+/** Shows waiting lines; the ones dropped meanwhile are noted. */
+const showWaiting = (count) => {
+  if (dropped > 0) {
+    output.insertAdjacentHTML("beforeend", skippedNote(dropped));
+    dropped = 0;
+  }
+  showLines(waiting.splice(0, count));
+};
+
+function updateMoreBar() {
+  moreScheduled = false;
+  const hidden = waiting.length + dropped;
+  moreBar.hidden = hidden === 0;
+  $("pg-output-more-text").textContent =
+    `${hidden.toLocaleString("en")} more line${hidden === 1 ? "" : "s"} not shown.`;
+}
+
+$("pg-output-next").addEventListener("click", () => {
+  allowed = shown + OUTPUT_CHUNK;
+  showWaiting(OUTPUT_CHUNK);
+  updateMoreBar();
+});
+
+$("pg-output-end").addEventListener("click", () => {
+  // Skip all but the last lines that arrived so far.
+  const skip = Math.max(0, waiting.length - OUTPUT_CHUNK);
+  dropped += skip;
+  waiting.splice(0, skip);
+  showWaiting(waiting.length);
+  allowed = shown + OUTPUT_CHUNK;
+  updateMoreBar();
+});
+
+runner.addEventListener("start", resetOutput);
+
+runner.addEventListener("output", (e) => {
+  const { stream, text } = e.detail;
+  if (stream === "stderr") run?.stderr.push(text);
+  for (const line of text.split("\n")) {
+    if (waiting.length === 0 && shown < allowed) {
+      showLines([line]);
+    } else {
+      waiting.push(line);
+      // Drop in batches; removing from the front of an array is slow.
+      if (waiting.length > OUTPUT_KEEP + OUTPUT_CHUNK) {
+        dropped += waiting.length - OUTPUT_KEEP;
+        waiting.splice(0, waiting.length - OUTPUT_KEEP);
+      }
+      if (!moreScheduled) {
+        moreScheduled = true;
+        requestAnimationFrame(updateMoreBar);
+      }
+    }
+  }
 });
 
 runner.addEventListener("done", (e) => {
@@ -732,6 +870,7 @@ const start = async () => {
   } else {
     await openExample(DEFAULT_EXAMPLE);
   }
+  await openShared();
   runner.start();
 };
 
