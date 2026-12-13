@@ -103,6 +103,8 @@ the other modules so that it can be tested.
   clingo reads the files in.
 - Share links carry the whole workspace, compressed, after `#w=`; the page
   opens it as an unsaved workspace and removes it from the address.
+- `/clingo/run/#options` opens the list of options right away; the guide's
+  option dialog links there.
 - Output beyond 200 lines waits behind "Show more" and "Skip to the end",
   which keeps showing the latest lines while clingo runs. Once the run is
   over, "Show all" shows everything kept: of the lines not shown, the last

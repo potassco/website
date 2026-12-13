@@ -1042,6 +1042,12 @@ const start = async () => {
     }
   }
   await openShared();
+  // The guide links here with #options to show the list of options.
+  if (window.location.hash === "#options") {
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    document.querySelector(".pg-more").open = true;
+    $("pg-browse-options").click();
+  }
   runner.start();
 };
 
