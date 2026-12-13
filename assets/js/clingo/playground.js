@@ -222,6 +222,9 @@ const changed = ({ edited = true } = {}) => {
 
 /** Shows a workspace in the editor. */
 const open = (newSource, ws) => {
+  // A run of the previous workspace must not write into this one.
+  runner.stop();
+  run = null;
   source = newSource;
   dirty = false;
   setOptions(ws.options);
@@ -851,6 +854,10 @@ $("pg-output-end").addEventListener("click", () => {
 });
 
 $("pg-output-all").addEventListener("click", () => {
+  if (waiting.length > OUTPUT_KEEP) {
+    dropped += waiting.length - OUTPUT_KEEP;
+    waiting = waiting.slice(-OUTPUT_KEEP);
+  }
   links = [];
   rests = [];
   output.innerHTML = linesHtml(shownLines) + skippedNote(dropped) + linesHtml(waiting);
@@ -876,8 +883,9 @@ runner.addEventListener("output", (e) => {
       showLines([line]);
     } else {
       waiting.push(line);
-      // Drop in batches; removing from the front of an array is slow.
-      if (waiting.length > OUTPUT_KEEP + OUTPUT_CHUNK) {
+      // Drop in large batches: removing from the front of an array moves
+      // all the other lines, so doing it often would keep the page busy.
+      if (waiting.length > 2 * OUTPUT_KEEP) {
         dropped += waiting.length - OUTPUT_KEEP;
         waiting.splice(0, waiting.length - OUTPUT_KEEP);
       }
