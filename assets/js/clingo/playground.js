@@ -880,6 +880,8 @@ $("pg-output-all").addEventListener("click", () => {
 
 runner.addEventListener("start", () => {
   running = true;
+  // The time shown at the end should not include waiting for clingo to start.
+  if (run) run.started = performance.now();
   resetOutput();
 });
 
