@@ -251,11 +251,21 @@
 
 .pg-extra {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
   margin-top: 0.75rem;
+}
+
+.pg-extra .pg-field {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-width: min(20rem, 100%);
 }
 
 .pg-extra input {
   flex: 1;
+  min-width: 0;
   font-family: var(--pg-mono) !important;
   font-size: 0.9em !important;
 }
@@ -329,6 +339,104 @@
 .pg-dialog input {
   width: 100%;
   box-sizing: border-box;
+}
+
+/* The list of clingo's options */
+
+.pg-options-dialog {
+  width: min(48rem, 94vw);
+  height: min(40rem, 88vh);
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pg-options-dialog[open] {
+  display: flex;
+}
+
+.pg-options-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pg-options-head h2 {
+  margin: 0;
+  font-size: 1.2em;
+}
+
+.pg-options-head form {
+  margin: 0;
+}
+
+.pg-options-dialog input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.35rem 0.5rem;
+}
+
+.pg-options-list {
+  flex: 1;
+  overflow-y: auto;
+  border-top: 1px solid var(--pg-border);
+}
+
+.pg-options-list h3 {
+  margin: 0.9rem 0 0.3rem;
+  font-size: 0.95em;
+  color: var(--pg-muted);
+}
+
+.pg-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.6rem;
+  padding: 0.4rem 0.2rem;
+  border-bottom: 1px solid var(--pg-surface);
+}
+
+.pg-option code {
+  font-family: var(--pg-mono);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.pg-option-summary {
+  grid-column: 1;
+  font-size: 0.9em;
+}
+
+.pg-option .pg-button {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+}
+
+.pg-option details {
+  grid-column: 1;
+  font-size: 0.85em;
+  color: var(--pg-muted);
+}
+
+.pg-option details summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.pg-option pre {
+  margin: 0.3rem 0 0;
+  padding: 0.4rem 0.6rem;
+  background: var(--pg-surface);
+  border-radius: var(--pg-radius);
+  font-family: var(--pg-mono);
+  font-size: 0.95em;
+  white-space: pre-wrap;
+}
+
+.pg-options-message {
+  color: var(--pg-muted);
+  margin: 1rem 0.2rem;
 }
 
 .pg-dialog-buttons {

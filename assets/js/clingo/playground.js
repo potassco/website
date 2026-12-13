@@ -13,8 +13,9 @@ import { ansiToHtml, stripAnsi } from "./ansi.js";
 import { locate, parseDiagnostics } from "./diagnostics.js";
 import { h } from "./dom.js";
 import { Editor } from "./editor.js";
+import { appendOption, matchesQuery, parseHelp } from "./help.js";
 import { extractOptions, formatOptions, parseOptions, settingsToArgs } from "./options.js";
-import { ClingoRunner } from "./runner.js";
+import { ClingoRunner, WORKER_URLS } from "./runner.js";
 import { needsPython, sanitizeFileName, splitInput } from "./tabs.js";
 import { addFiles, isProgramFile, normalizeWorkspace, zipEntryName } from "./workspace.js";
 
@@ -316,6 +317,108 @@ $("pg-delete").addEventListener("click", async () => {
 extraOptions.addEventListener("input", () => {
   options = parseOptions(extraOptions.value);
   changed();
+});
+
+// ---------------------------------------------------------------------------
+// Browsing clingo's options
+
+const optionsDialog = $("pg-options-dialog");
+const optionsSearch = $("pg-options-search");
+const optionsList = $("pg-options-list");
+
+/**
+ * Runs `clingo --help=3` in a worker of its own, so that a running program
+ * is not disturbed; resolves to the parsed sections.
+ */
+let helpPromise = null;
+const loadHelp = () =>
+  (helpPromise ??= new Promise((resolve, reject) => {
+    const worker = new Worker(WORKER_URLS.clingo);
+    const lines = [];
+    worker.onmessage = ({ data }) => {
+      if (data.type === "ready") worker.postMessage({ type: "init" });
+      else if (data.type === "init") worker.postMessage({ type: "run", files: [], args: ["--help=3"] });
+      else if (data.type === "stdout") lines.push(data.value);
+      else if (data.type === "exit" || data.type === "error") {
+        worker.terminate();
+        const sections = parseHelp(lines.join("\n"));
+        if (sections.length > 0) resolve(sections);
+        else {
+          helpPromise = null;
+          reject(new Error(data.value ?? "no options found"));
+        }
+      }
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      helpPromise = null;
+      reject(new Error("could not start clingo"));
+    };
+  }));
+
+const addOption = (insert) => {
+  extraOptions.value = appendOption(extraOptions.value, insert);
+  extraOptions.dispatchEvent(new Event("input"));
+  optionsDialog.close();
+  // Options that need a value end in "=" or a space: type it right away.
+  extraOptions.focus();
+  extraOptions.setSelectionRange(extraOptions.value.length, extraOptions.value.length);
+};
+
+const optionRow = (option) =>
+  h(
+    "div",
+    { class: "pg-option" },
+    h("code", {}, option.syntax),
+    h("button", {
+      type: "button",
+      class: "pg-button",
+      title: `Add ${option.insert.trim()} to the additional options`,
+      onclick: () => addOption(option.insert),
+    }, "Add"),
+    h("span", { class: "pg-option-summary" }, option.summary),
+    option.details
+      ? h("details", {}, h("summary", {}, "Details"), h("pre", {}, option.details))
+      : null,
+  );
+
+const showOptions = (sections) => {
+  const query = optionsSearch.value.trim();
+  const parts = [];
+  for (const section of sections) {
+    const rows = section.options.filter((o) => matchesQuery(o, query)).map(optionRow);
+    if (rows.length > 0) parts.push(h("h3", {}, section.name), ...rows);
+  }
+  optionsList.replaceChildren(
+    ...(parts.length > 0 ? parts : [h("p", { class: "pg-options-message" }, "No option matches your search.")]),
+  );
+};
+
+const refreshOptions = async () => {
+  try {
+    showOptions(await loadHelp());
+  } catch (error) {
+    optionsList.replaceChildren(
+      h("p", { class: "pg-options-message" }, `Could not load the options: ${error.message ?? error}`),
+    );
+  }
+};
+
+$("pg-browse-options").addEventListener("click", () => {
+  if (helpPromise === null) {
+    optionsList.replaceChildren(h("p", { class: "pg-options-message" }, "Loading clingo’s options…"));
+  }
+  optionsDialog.showModal();
+  optionsSearch.focus();
+  optionsSearch.select();
+  refreshOptions();
+});
+optionsSearch.addEventListener("input", refreshOptions);
+// Enter adds the first match, so searching and adding needs no mouse.
+optionsSearch.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  optionsList.querySelector(".pg-option .pg-button")?.click();
 });
 
 for (const el of Object.values(settingControls)) {

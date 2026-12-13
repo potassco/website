@@ -18,6 +18,7 @@ build step.
 | `pyclingo.js` | The Pyodide part of `pyworker.js`, shared with the tests. |
 | `ansi.js` | Colored terminal output to HTML. |
 | `options.js` | Command lines, `%%% Options:` lines, the demo's settings. |
+| `help.js` | clingo's options from `clingo --help=3`, for the demo's option list. |
 | `tabs.js` | `%%% Tab:` markers, file names, Python detection. |
 | `mode-clingo.js` | Ace highlighting for clingo (see below). |
 | `build/` | Files built in the clingo repository (see below). |

@@ -128,3 +128,23 @@ test("errors from real clingo are located in the files", async () => {
   );
   assert.ok(found.includes("b.lp:2:error"), stderr);
 });
+
+test("clingo's help lists the options the demo offers", async () => {
+  const { parseHelp } = await import("../assets/js/clingo/help.js");
+  const { parseOptions } = await import("../assets/js/clingo/options.js");
+  const { stdout } = await runClingo([], ["--help=3"]);
+  const sections = parseHelp(stdout);
+  const options = sections.flatMap((s) => s.options);
+  assert.ok(options.length > 100, `only ${options.length} options`);
+  assert.equal(sections[0].name, "Solving");
+  const names = options.map((o) => o.name);
+  for (const name of ["--opt-mode", "--heuristic", "--const", "--models", "--project"]) {
+    assert.ok(names.includes(name), name);
+  }
+  assert.ok(!names.includes("--help"));
+  for (const option of options) {
+    assert.match(option.insert, /^--?[\w-]+[= ]?$/, option.syntax);
+    assert.ok(option.summary !== "", option.syntax);
+    assert.deepEqual(parseOptions(option.insert), [option.insert.trim()]);
+  }
+});

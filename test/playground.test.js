@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fc from "fast-check";
 
 import { locate, parseDiagnostics } from "../assets/js/clingo/diagnostics.js";
+import { appendOption, matchesQuery, optionInsert, parseHelp } from "../assets/js/clingo/help.js";
 import { settingsToArgs } from "../assets/js/clingo/options.js";
 import {
   addFiles,
@@ -234,3 +235,59 @@ test("fuzz: diagnostics never fail and stay in the given files", () =>
     ),
     { numRuns },
   ));
+
+const HELP = `clingo version 6.0.0
+usage: clingo [number] [options] [files]
+
+Clasp.Solving Options:
+
+  --opt-mode=<mode>               : Configure optimization algorithm
+      <mode>: {opt|enum|optN|ignore}
+        opt   : Find optimal model
+  --[no-]parse-ext                : Enable extensions in non-aspif input
+
+Basic Options:
+
+  -h,--help[=<n>]                 : Print {1=basic|2=more|3=full} help and exit
+  -c,--const <id>=<term>          : Replace term occurrences of <id> with <term>
+  --out-priority-levels[=<arg>|no]: Output optimization priority levels [auto]
+  --lemma-out=<file>              : Log learnt lemmas to <file>
+
+usage: clingo [number] [options] [files]
+Default command-line:
+clingo --configuration=auto
+[tweety]:
+ --eq=3 --trans-ext=dynamic
+`;
+
+test("clingo's help becomes sections of options", () => {
+  const sections = parseHelp(HELP);
+  assert.deepEqual(
+    sections.map((s) => [s.name, s.options.map((o) => o.insert)]),
+    [
+      ["Solving", ["--opt-mode=", "--parse-ext"]],
+      ["Basic", ["--const ", "--out-priority-levels"]],
+    ],
+  );
+  const optMode = sections[0].options[0];
+  assert.equal(optMode.summary, "Configure optimization algorithm");
+  assert.equal(optMode.details, "<mode>: {opt|enum|optN|ignore}\n  opt   : Find optimal model");
+});
+
+test("options are inserted with what they need", () => {
+  assert.deepEqual(optionInsert("-s,--stats[=<n>[,<t>]]"), { name: "--stats", insert: "--stats" });
+  assert.deepEqual(optionInsert("--heuristic=<heu>"), { name: "--heuristic", insert: "--heuristic=" });
+  assert.deepEqual(optionInsert("--share=<arg>|no"), { name: "--share", insert: "--share=" });
+  assert.deepEqual(optionInsert("-W,--info <arg>"), { name: "--info", insert: "--info " });
+  assert.deepEqual(optionInsert("--[no-]init-moms"), { name: "--init-moms", insert: "--init-moms" });
+  assert.equal(appendOption("", "--stats"), "--stats");
+  assert.equal(appendOption("3  ", "--stats"), "3 --stats");
+});
+
+test("searching options matches every word", () => {
+  const option = { syntax: "--opt-mode=<mode>", summary: "Configure optimization algorithm", details: "optN" };
+  assert.ok(matchesQuery(option, ""));
+  assert.ok(matchesQuery(option, "OPTIM  algorithm"));
+  assert.ok(matchesQuery(option, "optn"));
+  assert.ok(!matchesQuery(option, "optimization heuristic"));
+});
