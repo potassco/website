@@ -225,6 +225,7 @@ const open = (newSource, ws) => {
   // A run of the previous workspace must not write into this one.
   runner.stop();
   run = null;
+  updateButtons();
   source = newSource;
   dirty = false;
   setOptions(ws.options);
@@ -703,9 +704,12 @@ const STATUS = {
   error: () => "clingo could not be started; press Run to try again.",
 };
 
-const updateButtons = () => {
-  stopButton.disabled = runner.current === null && runner.pending === null;
-};
+/** Shows on the Run and Stop buttons whether a job is running or waiting. */
+function updateButtons() {
+  const busy = runner.current !== null || runner.pending !== null;
+  runButton.classList.toggle("pg-busy", busy);
+  stopButton.disabled = !busy;
+}
 
 const startRun = () => {
   const { files, entryOf } = editor.runFiles();
@@ -713,7 +717,6 @@ const startRun = () => {
   editor.clearMessages();
   runner.run({ args: args(), files });
   statusText.textContent = runner.state === "running" ? STATUS.running() : STATUS.starting();
-  runButton.classList.add("pg-busy");
   updateButtons();
 };
 
@@ -727,7 +730,6 @@ runner.addEventListener("state", (e) => {
   ) {
     statusText.textContent = STATUS[state]();
   }
-  runButton.classList.toggle("pg-busy", state === "running" || runner.pending !== null);
   updateButtons();
 });
 
@@ -919,7 +921,6 @@ runner.addEventListener("done", (e) => {
     stopped: "Stopped.",
     crashed: "clingo crashed.",
   }[status];
-  runButton.classList.remove("pg-busy");
   if (run) {
     const names = run.files.map((f) => f.name);
     const messages = parseDiagnostics(stripAnsi(run.stderr.join("\n")), names)
@@ -953,7 +954,6 @@ output.addEventListener("click", (e) => {
 runButton.addEventListener("click", startRun);
 stopButton.addEventListener("click", () => {
   if (runner.stop()) statusText.textContent = "Stopped.";
-  runButton.classList.remove("pg-busy");
   updateButtons();
 });
 editor.addShortcut("Ctrl-Enter", "Command-Enter", startRun);
