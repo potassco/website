@@ -220,8 +220,13 @@ const changed = ({ edited = true } = {}) => {
   saveTimer = setTimeout(save, 300);
 };
 
+// Counts the workspaces opened, so that an example that takes long to load
+// does not replace a workspace opened after it was chosen.
+let opening = 0;
+
 /** Shows a workspace in the editor. */
 const open = (newSource, ws) => {
+  opening++;
   // A run of the previous workspace must not write into this one.
   runner.stop();
   run = null;
@@ -250,12 +255,19 @@ const exampleTitle = (file) =>
     ?.textContent.trim() ?? file;
 
 const openExample = async (file) => {
-  const response = await fetch(`examples/${encodeURIComponent(file)}`);
-  if (!response.ok) {
-    statusText.textContent = `Could not load the example (${response.status}).`;
+  const id = ++opening;
+  let loaded;
+  try {
+    const response = await fetch(`examples/${encodeURIComponent(file)}`);
+    if (!response.ok) throw new Error(response.status);
+    loaded = await response.text();
+  } catch (error) {
+    statusText.textContent = `Could not load the example (${error.message ?? error}).`;
     return;
   }
-  const { options: exampleOptions, text } = extractOptions((await response.text()).trim());
+  // Another workspace was opened while this one was loading.
+  if (id !== opening) return;
+  const { options: exampleOptions, text } = extractOptions(loaded.trim());
   open({ kind: "example", name: file }, {
     options: exampleOptions,
     files: splitInput(text, file),

@@ -56,6 +56,9 @@ export class Editor {
       const mark = this.active?.marks.find((m) => m.range.contains(pos.row, pos.column));
       this.ace.container.title = mark?.text ?? "";
     });
+    // Start with an empty file, so that there is always one to type into,
+    // even if no workspace can be loaded.
+    this.load([]);
   }
 
   /** Adds a keyboard shortcut, e.g. ("Ctrl-Enter", "Command-Enter"). */
