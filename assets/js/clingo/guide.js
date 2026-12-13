@@ -25,6 +25,13 @@ const MAX_LINES = 1000;
 /** Longer lines are cut. */
 const MAX_LINE_LENGTH = 2000;
 
+/**
+ * Clicks right after the run button switched between run and stop are
+ * ignored, so that a double click or a click just as a run ends does not
+ * stop or restart the program by accident.
+ */
+const SWITCH_PAUSE = 400;
+
 const RUN_LABEL = "Run this program (Ctrl+Enter)";
 const STOP_LABEL = "Stop the program";
 
@@ -100,7 +107,7 @@ const setupBlock = (element) => {
   element.append(settingsButton, runButton);
   element.after(output);
 
-  const block = { editor, options, runButton, output };
+  const block = { editor, options, runButton, output, switchedAt: -Infinity };
   const run = () => {
     runner.run({
       block,
@@ -113,6 +120,7 @@ const setupBlock = (element) => {
   };
   // While this block runs (or waits to run), its button stops it.
   runButton.onclick = () => {
+    if (performance.now() - block.switchedAt < SWITCH_PAUSE) return;
     if (!isBusy(block)) return run();
     runner.stop();
     updateButtons();
@@ -143,6 +151,8 @@ const updateButtons = () => {
   for (const block of blocks) {
     const running = runner.current?.block === block;
     const waiting = !running && runner.pending?.job.block === block;
+    const busy = running || waiting;
+    if (busy !== (block.runButton.title === STOP_LABEL)) block.switchedAt = performance.now();
     block.runButton.textContent = running ? "■" : waiting ? "" : "▶";
     block.runButton.classList.toggle("button--loading", waiting);
     setLabel(block.runButton, running || waiting ? STOP_LABEL : RUN_LABEL);
