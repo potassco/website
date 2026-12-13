@@ -418,8 +418,12 @@ $("pg-browse-options").addEventListener("click", () => {
   optionsBrowser.show({ focus: false });
 });
 optionsSave.addEventListener("click", () => {
-  extraOptions.value = optionsInput.value.trim();
-  extraOptions.dispatchEvent(new Event("input"));
+  const value = optionsInput.value.trim();
+  // Saving without a change must not mark the workspace as changed.
+  if (value !== extraOptions.value.trim()) {
+    extraOptions.value = value;
+    extraOptions.dispatchEvent(new Event("input"));
+  }
   optionsDialog.close();
 });
 $("pg-options-cancel").addEventListener("click", () => optionsDialog.close());
