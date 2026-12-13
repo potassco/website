@@ -152,10 +152,10 @@ permalink: /clingo/run/
     <div class="pg-options-list" id="pg-options-list"></div>
   </dialog>
 
-  <dialog class="pg-dialog" id="pg-dialog">
+  <dialog class="pg-dialog" id="pg-dialog" aria-labelledby="pg-dialog-message">
     <form method="dialog">
       <p id="pg-dialog-message"></p>
-      <input type="text" id="pg-dialog-input" spellcheck="false" autocomplete="off">
+      <input type="text" id="pg-dialog-input" aria-labelledby="pg-dialog-message" spellcheck="false" autocomplete="off">
       <div class="pg-dialog-buttons">
         <!-- OK comes first so that Enter confirms; CSS shows it on the right. -->
         <button type="submit" class="pg-button pg-button--primary" value="ok" id="pg-dialog-ok">OK</button>
