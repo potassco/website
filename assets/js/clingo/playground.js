@@ -699,21 +699,25 @@ runner.addEventListener("state", (e) => {
 
 // Long output, like the models of a big search, would make the page slow:
 // only the first lines are shown, and the user decides whether to see more
-// ("Show more") or to follow the latest lines ("Skip to the end").
+// ("Show more"), to follow the latest lines ("Skip to the end"), or, once
+// the run is over, to see everything ("Show all", e.g. for a profile).
 const OUTPUT_CHUNK = 200;
 // Lines kept that are not shown yet; earlier ones are dropped, so the end
-// of the output (the result and statistics) is always kept.
-const OUTPUT_KEEP = 20000;
+// of the output (the result and statistics) is always kept. This also
+// bounds what "Show all" shows.
+const OUTPUT_KEEP = 200000;
 // How often the latest lines are redrawn while following, in ms.
 const FOLLOW_INTERVAL = 250;
 const moreBar = $("pg-output-more");
-// Lines received, lines that may be shown, lines shown, the lines waiting,
-// and how many waiting lines were dropped.
+// Lines received, lines that may be shown, the lines shown (except while
+// following), the lines waiting, and how many waiting lines were dropped.
 let total = 0;
 let allowed = OUTPUT_CHUNK;
-let shown = 0;
+let shownLines = [];
 let waiting = [];
 let dropped = 0;
+// Whether a run is going on.
+let running = false;
 // Whether only the latest lines are shown, updated as they arrive.
 let following = false;
 let followTimer = null;
@@ -722,9 +726,10 @@ let moreScheduled = false;
 const resetOutput = () => {
   output.replaceChildren();
   links = [];
+  rests = [];
   total = 0;
   allowed = OUTPUT_CHUNK;
-  shown = 0;
+  shownLines = [];
   waiting = [];
   dropped = 0;
   following = false;
@@ -733,56 +738,85 @@ const resetOutput = () => {
   updateMoreBar();
 };
 
+// Longer lines, like a model with many atoms, are cut; the rest is shown
+// when the marker at the cut is clicked.
+const LINE_LIMIT = 2000;
+// The cut parts of the lines shown, indexed by the marker's data-rest.
+let rests = [];
+
 const lineHtml = (line, names) => {
+  let html;
+  if (line.length > LINE_LIMIT) {
+    // Cut the plain text: a cut could split a color code.
+    const plain = stripAnsi(line);
+    if (plain.length > LINE_LIMIT) {
+      rests.push(plain.slice(LINE_LIMIT));
+      const more = plain.length - LINE_LIMIT;
+      html =
+        ansiToHtml(plain.slice(0, LINE_LIMIT)) +
+        `<button type="button" class="pg-output-rest" data-rest="${rests.length - 1}" title="Show the whole line">` +
+        `… ${more.toLocaleString("en")} more character${more === 1 ? "" : "s"}</button>`;
+    }
+  }
+  html ??= ansiToHtml(line);
   const loc = locate(stripAnsi(line), names);
-  if (loc === null) return ansiToHtml(line);
+  if (loc === null) return html;
   links.push(loc);
-  return `<a href="#" class="pg-loc" data-loc="${links.length - 1}" title="Show in editor">${ansiToHtml(line)}</a>`;
+  return `<a href="#" class="pg-loc" data-loc="${links.length - 1}" title="Show in editor">${html}</a>`;
 };
 
 const runNames = () => run?.files.map((f) => f.name) ?? [];
 
-const showLines = (lines) => {
+const linesHtml = (lines) => {
   const names = runNames();
-  output.insertAdjacentHTML("beforeend", `${lines.map((l) => lineHtml(l, names)).join("\n")}\n`);
-  shown += lines.length;
+  return lines.length > 0 ? `${lines.map((l) => lineHtml(l, names)).join("\n")}\n` : "";
 };
 
 const skippedNote = (count) =>
-  `<span class="pg-output-skipped">… ${count.toLocaleString("en")} line${count === 1 ? "" : "s"} not shown …</span>\n`;
+  count > 0
+    ? `<span class="pg-output-skipped">… ${count.toLocaleString("en")} line${count === 1 ? "" : "s"} not shown …</span>\n`
+    : "";
+
+const showLines = (lines) => {
+  output.insertAdjacentHTML("beforeend", linesHtml(lines));
+  shownLines = shownLines.concat(lines);
+};
 
 /** Shows waiting lines; the ones dropped meanwhile are noted. */
 const showWaiting = (count) => {
-  if (dropped > 0) {
-    output.insertAdjacentHTML("beforeend", skippedNote(dropped));
-    dropped = 0;
-  }
+  output.insertAdjacentHTML("beforeend", skippedNote(dropped));
+  dropped = 0;
   showLines(waiting.splice(0, count));
 };
 
 /** Redraws the output as the latest lines, below a note on the others. */
 const showLatest = () => {
   followTimer = null;
-  waiting = waiting.slice(-OUTPUT_CHUNK);
-  const names = runNames();
+  const latest = waiting.slice(-OUTPUT_CHUNK);
   links = [];
-  const hidden = total - waiting.length;
-  output.innerHTML =
-    (hidden > 0 ? skippedNote(hidden) : "") + `${waiting.map((l) => lineHtml(l, names)).join("\n")}\n`;
+  rests = [];
+  output.innerHTML = skippedNote(total - latest.length) + linesHtml(latest);
   output.scrollTop = output.scrollHeight;
   updateMoreBar();
 };
 
 function updateMoreBar() {
   moreScheduled = false;
-  const hidden = waiting.length + dropped;
-  moreBar.hidden = following || hidden === 0;
-  $("pg-output-more-text").textContent =
-    `${hidden.toLocaleString("en")} more line${hidden === 1 ? "" : "s"} not shown.`;
+  const notShown = following
+    ? total - Math.min(waiting.length, OUTPUT_CHUNK)
+    : waiting.length + dropped;
+  moreBar.hidden = notShown === 0 || (following && running);
+  $("pg-output-more-text").textContent = `${notShown.toLocaleString("en")} ${
+    following ? "earlier" : "more"
+  } line${notShown === 1 ? "" : "s"} not shown.`;
+  $("pg-output-next").hidden = following;
+  $("pg-output-end").hidden = following;
+  // Showing everything only once nothing more arrives keeps it bounded.
+  $("pg-output-all").hidden = running;
 }
 
 $("pg-output-next").addEventListener("click", () => {
-  allowed = shown + OUTPUT_CHUNK;
+  allowed = shownLines.length + OUTPUT_CHUNK;
   showWaiting(OUTPUT_CHUNK);
   updateMoreBar();
 });
@@ -792,19 +826,29 @@ $("pg-output-end").addEventListener("click", () => {
   showLatest();
 });
 
-runner.addEventListener("start", resetOutput);
+$("pg-output-all").addEventListener("click", () => {
+  links = [];
+  rests = [];
+  output.innerHTML = linesHtml(shownLines) + skippedNote(dropped) + linesHtml(waiting);
+  shownLines = shownLines.concat(waiting);
+  waiting = [];
+  dropped = 0;
+  following = false;
+  allowed = Infinity;
+  updateMoreBar();
+});
+
+runner.addEventListener("start", () => {
+  running = true;
+  resetOutput();
+});
 
 runner.addEventListener("output", (e) => {
   const { stream, text } = e.detail;
   if (stream === "stderr") run?.stderr.push(text);
   for (const line of text.split("\n")) {
     total++;
-    if (following) {
-      waiting.push(line);
-      // Only the latest lines are needed; trim in batches.
-      if (waiting.length > 2 * OUTPUT_CHUNK) waiting = waiting.slice(-OUTPUT_CHUNK);
-      followTimer ??= setTimeout(showLatest, FOLLOW_INTERVAL);
-    } else if (waiting.length === 0 && shown < allowed) {
+    if (!following && waiting.length === 0 && shownLines.length < allowed) {
       showLines([line]);
     } else {
       waiting.push(line);
@@ -813,7 +857,9 @@ runner.addEventListener("output", (e) => {
         dropped += waiting.length - OUTPUT_KEEP;
         waiting.splice(0, waiting.length - OUTPUT_KEEP);
       }
-      if (!moreScheduled) {
+      if (following) {
+        followTimer ??= setTimeout(showLatest, FOLLOW_INTERVAL);
+      } else if (!moreScheduled) {
         moreScheduled = true;
         requestAnimationFrame(updateMoreBar);
       }
@@ -823,11 +869,11 @@ runner.addEventListener("output", (e) => {
 
 runner.addEventListener("done", (e) => {
   const { status } = e.detail;
+  running = false;
   // Show the very last lines right away.
-  if (following && followTimer !== null) {
-    clearTimeout(followTimer);
-    showLatest();
-  }
+  clearTimeout(followTimer);
+  if (following) showLatest();
+  else updateMoreBar();
   const seconds = ((performance.now() - (run?.started ?? 0)) / 1000).toFixed(2);
   statusText.textContent = {
     exit: `Finished after ${seconds} s.`,
@@ -851,6 +897,12 @@ runner.addEventListener("done", (e) => {
 });
 
 output.addEventListener("click", (e) => {
+  const rest = e.target.closest(".pg-output-rest");
+  if (rest) {
+    e.preventDefault();
+    rest.replaceWith(rests[Number(rest.dataset.rest)] ?? "");
+    return;
+  }
   const link = e.target.closest(".pg-loc");
   if (!link || !run) return;
   e.preventDefault();

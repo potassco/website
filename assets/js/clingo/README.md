@@ -102,9 +102,11 @@ the other modules so that it can be tested.
   clingo reads the files in.
 - Share links carry the whole workspace, compressed, after `#w=`; the page
   opens it as an unsaved workspace and removes it from the address.
-- Output beyond 200 lines waits behind "Show more" and "Skip to the end";
-  of the lines not shown, the last 20,000 are kept. "Skip to the end" keeps
-  showing the latest lines while clingo runs.
+- Output beyond 200 lines waits behind "Show more" and "Skip to the end",
+  which keeps showing the latest lines while clingo runs. Once the run is
+  over, "Show all" shows everything kept: of the lines not shown, the last
+  200,000 are kept. Lines longer than 2,000 characters are cut; clicking the
+  marker at the cut shows the rest.
 - An edited example can be reverted to the original.
 - Downloaded zips contain `workspace.txt` with the file order and the
   options (`files: ...` and `options: ...` lines); uploading the zip

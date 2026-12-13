@@ -332,6 +332,17 @@
   display: none;
 }
 
+.pg-output-rest {
+  border: 0;
+  padding: 0 0.3em;
+  margin-left: 0.3em;
+  border-radius: 3px;
+  background: var(--pg-border);
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+
 .pg-output-skipped {
   color: var(--pg-muted);
   font-style: italic;
