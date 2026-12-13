@@ -134,10 +134,12 @@ export const createOptionsBrowser = ({ onAdd, addTitle }) => {
     refresh();
   });
   // Enter adds the best match, so searching and adding needs no mouse: the
-  // first option whose name matches, or else the first one listed.
+  // first option whose name matches, or else the first one listed. Without
+  // a search there is no best match, so Enter does nothing.
   search.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
+    if (search.value.trim() === "") return;
     (
       list.querySelector(".clingo-option--name .clingo-option-add") ??
       list.querySelector(".clingo-option-add")
