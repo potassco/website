@@ -4,16 +4,17 @@
 // This is a classic (non-module) worker because the Emscripten build in
 // build/clingo.js is a classic script loaded with importScripts.
 
-importScripts("build/clingo.js");
+importScripts("build/clingo.js", "output-batch.js");
 
 let clingo = null;
 
 const send = (type, value) => postMessage({ type, value });
+const output = createOutputBatcher(send);
 
 const init = async () => {
   clingo = await Module({
-    print: (text) => send("stdout", text),
-    printErr: (text) => send("stderr", text),
+    print: (text) => output.write("stdout", text),
+    printErr: (text) => output.write("stderr", text),
     locateFile: (path) => new URL(`build/${path}`, self.location.href).href,
   });
 };
@@ -31,8 +32,9 @@ const run = ({ files, args }) => {
     vec.push_back("--out-color=yes");
     clingo.run_default(vec);
   } catch (error) {
-    send("stderr", String(error));
+    output.write("stderr", String(error));
   } finally {
+    output.flush();
     vec.delete();
   }
 };

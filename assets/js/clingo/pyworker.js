@@ -1,11 +1,13 @@
 // Worker running clingo's Python package in Pyodide; see runner.js for the
 // message protocol and pyclingo.js for the actual work.
 
+import "./output-batch.js";
 import { createPyClingo, PYODIDE_URL, WHEEL } from "./pyclingo.js";
 
 let clingo = null;
 
 const send = (type, value) => postMessage({ type, value });
+const output = self.createOutputBatcher(send);
 
 const init = async () => {
   const { loadPyodide } = await import(PYODIDE_URL);
@@ -16,7 +18,7 @@ const init = async () => {
   clingo = await createPyClingo({
     loadPyodide,
     wheel: new Uint8Array(await response.arrayBuffer()),
-    output: send,
+    output: output.write,
   });
 };
 
@@ -33,6 +35,7 @@ self.onmessage = async (e) => {
       break;
     case "run":
       clingo.run(msg.files, msg.args);
+      output.flush();
       send("exit");
       break;
     default:

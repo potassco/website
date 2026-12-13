@@ -390,3 +390,58 @@ test("broken share links are rejected", async () => {
   assert.equal(sharedFromHash("#other=1"), null);
   assert.equal(sharedFromHash(""), null);
 });
+
+/** Loads output-batch.js like a worker does; returns createOutputBatcher. */
+const loadBatcher = async () => {
+  const { readFileSync } = await import("node:fs");
+  const vm = await import("node:vm");
+  const context = vm.createContext({ performance });
+  context.self = context;
+  vm.runInContext(readFileSync(new URL("../assets/js/clingo/output-batch.js", import.meta.url), "utf8"), context);
+  return context.createOutputBatcher;
+};
+
+test("fuzz: batched output keeps every line in order and sends slow lines at once", async () => {
+  const createOutputBatcher = await loadBatcher();
+  fc.assert(
+    fc.property(
+      fc.array(fc.record({ stream: fc.constantFrom("stdout", "stderr"), text: fc.string(), delay: fc.nat(10) })),
+      (writes) => {
+        let time = 0;
+        const sent = [];
+        const output = createOutputBatcher((stream, text) => sent.push({ stream, text }), {
+          gap: 5,
+          streak: 3,
+          maxLines: 4,
+          now: () => time,
+        });
+        for (const [i, w] of writes.entries()) {
+          time += w.delay;
+          output.write(w.stream, w.text);
+          // A line after a pause is sent right away, with all before it.
+          if (w.delay >= 5) {
+            const got = sent.flatMap((m) => m.text.split("\n"));
+            assert.equal(got.length, i + 1 + writes.slice(0, i + 1).reduce((n, x) => n + x.text.split("\n").length - 1, 0));
+          }
+          assert.ok(sent.every((m) => m.text.split("\n").length <= 4 + writes.reduce((n, x) => n + x.text.split("\n").length - 1, 0)));
+        }
+        output.flush();
+        const lines = (stream) => sent.filter((m) => m.stream === stream).flatMap((m) => m.text.split("\n"));
+        for (const stream of ["stdout", "stderr"]) {
+          assert.deepEqual(lines(stream), writes.filter((w) => w.stream === stream).flatMap((w) => w.text.split("\n")));
+        }
+      },
+    ),
+    { numRuns },
+  );
+});
+
+test("a flood of lines is bundled", async () => {
+  const createOutputBatcher = await loadBatcher();
+  const sent = [];
+  const output = createOutputBatcher((stream, text) => sent.push(text), { now: () => 0 });
+  for (let i = 0; i < 10000; i++) output.write("stdout", `line ${i}`);
+  output.flush();
+  assert.ok(sent.length < 120, `${sent.length} messages`);
+  assert.equal(sent.join("\n").split("\n").length, 10000);
+});

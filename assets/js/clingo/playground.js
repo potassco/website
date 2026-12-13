@@ -698,43 +698,58 @@ runner.addEventListener("state", (e) => {
 });
 
 // Long output, like the models of a big search, would make the page slow:
-// only the first lines are shown, and the user decides whether to see more.
+// only the first lines are shown, and the user decides whether to see more
+// ("Show more") or to follow the latest lines ("Skip to the end").
 const OUTPUT_CHUNK = 1000;
 // Lines kept that are not shown yet; earlier ones are dropped, so the end
 // of the output (the result and statistics) is always kept.
 const OUTPUT_KEEP = 20000;
+// How often the latest lines are redrawn while following, in ms.
+const FOLLOW_INTERVAL = 250;
 const moreBar = $("pg-output-more");
-// How many lines may be shown, the lines waiting, and how many were dropped.
+// Lines received, lines that may be shown, lines shown, the lines waiting,
+// and how many waiting lines were dropped.
+let total = 0;
 let allowed = OUTPUT_CHUNK;
 let shown = 0;
 let waiting = [];
 let dropped = 0;
+// Whether only the latest lines are shown, updated as they arrive.
+let following = false;
+let followTimer = null;
 let moreScheduled = false;
 
 const resetOutput = () => {
   output.replaceChildren();
   links = [];
+  total = 0;
   allowed = OUTPUT_CHUNK;
   shown = 0;
   waiting = [];
   dropped = 0;
+  following = false;
+  clearTimeout(followTimer);
+  followTimer = null;
   updateMoreBar();
 };
 
+const lineHtml = (line, names) => {
+  const loc = locate(stripAnsi(line), names);
+  if (loc === null) return ansiToHtml(line);
+  links.push(loc);
+  return `<a href="#" class="pg-loc" data-loc="${links.length - 1}" title="Show in editor">${ansiToHtml(line)}</a>`;
+};
+
+const runNames = () => run?.files.map((f) => f.name) ?? [];
+
 const showLines = (lines) => {
-  const names = run?.files.map((f) => f.name) ?? [];
-  const html = lines.map((line) => {
-    const loc = locate(stripAnsi(line), names);
-    if (loc === null) return ansiToHtml(line);
-    links.push(loc);
-    return `<a href="#" class="pg-loc" data-loc="${links.length - 1}" title="Show in editor">${ansiToHtml(line)}</a>`;
-  });
-  output.insertAdjacentHTML("beforeend", `${html.join("\n")}\n`);
+  const names = runNames();
+  output.insertAdjacentHTML("beforeend", `${lines.map((l) => lineHtml(l, names)).join("\n")}\n`);
   shown += lines.length;
 };
 
 const skippedNote = (count) =>
-  `<span class="pg-output-skipped">… ${count.toLocaleString("en")} lines not shown …</span>\n`;
+  `<span class="pg-output-skipped">… ${count.toLocaleString("en")} line${count === 1 ? "" : "s"} not shown …</span>\n`;
 
 /** Shows waiting lines; the ones dropped meanwhile are noted. */
 const showWaiting = (count) => {
@@ -745,10 +760,23 @@ const showWaiting = (count) => {
   showLines(waiting.splice(0, count));
 };
 
+/** Redraws the output as the latest lines, below a note on the others. */
+const showLatest = () => {
+  followTimer = null;
+  waiting = waiting.slice(-OUTPUT_CHUNK);
+  const names = runNames();
+  links = [];
+  const hidden = total - waiting.length;
+  output.innerHTML =
+    (hidden > 0 ? skippedNote(hidden) : "") + `${waiting.map((l) => lineHtml(l, names)).join("\n")}\n`;
+  output.scrollTop = output.scrollHeight;
+  updateMoreBar();
+};
+
 function updateMoreBar() {
   moreScheduled = false;
   const hidden = waiting.length + dropped;
-  moreBar.hidden = hidden === 0;
+  moreBar.hidden = following || hidden === 0;
   $("pg-output-more-text").textContent =
     `${hidden.toLocaleString("en")} more line${hidden === 1 ? "" : "s"} not shown.`;
 }
@@ -760,13 +788,8 @@ $("pg-output-next").addEventListener("click", () => {
 });
 
 $("pg-output-end").addEventListener("click", () => {
-  // Skip all but the last lines that arrived so far.
-  const skip = Math.max(0, waiting.length - OUTPUT_CHUNK);
-  dropped += skip;
-  waiting.splice(0, skip);
-  showWaiting(waiting.length);
-  allowed = shown + OUTPUT_CHUNK;
-  updateMoreBar();
+  following = true;
+  showLatest();
 });
 
 runner.addEventListener("start", resetOutput);
@@ -775,7 +798,13 @@ runner.addEventListener("output", (e) => {
   const { stream, text } = e.detail;
   if (stream === "stderr") run?.stderr.push(text);
   for (const line of text.split("\n")) {
-    if (waiting.length === 0 && shown < allowed) {
+    total++;
+    if (following) {
+      waiting.push(line);
+      // Only the latest lines are needed; trim in batches.
+      if (waiting.length > 2 * OUTPUT_CHUNK) waiting = waiting.slice(-OUTPUT_CHUNK);
+      followTimer ??= setTimeout(showLatest, FOLLOW_INTERVAL);
+    } else if (waiting.length === 0 && shown < allowed) {
       showLines([line]);
     } else {
       waiting.push(line);
@@ -794,6 +823,11 @@ runner.addEventListener("output", (e) => {
 
 runner.addEventListener("done", (e) => {
   const { status } = e.detail;
+  // Show the very last lines right away.
+  if (following && followTimer !== null) {
+    clearTimeout(followTimer);
+    showLatest();
+  }
   const seconds = ((performance.now() - (run?.started ?? 0)) / 1000).toFixed(2);
   statusText.textContent = {
     exit: `Finished after ${seconds} s.`,
