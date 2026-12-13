@@ -133,11 +133,15 @@ permalink: /clingo/run/
   </div>
 
   <dialog class="pg-dialog pg-options-dialog" id="pg-options-dialog" aria-labelledby="pg-options-title">
-    <div class="pg-options-head">
-      <h2 id="pg-options-title">clingo options</h2>
-      <form method="dialog"><button class="pg-button">Close</button></form>
+    <h2 id="pg-options-title">Additional options</h2>
+    <input type="text" id="pg-options-input" spellcheck="false" autocomplete="off"
+      aria-labelledby="pg-options-title">
+    <p class="pg-hint">Type options above or click one below to add it.</p>
+    <!-- options-browser.js adds the search and the list of options here. -->
+    <div class="pg-dialog-buttons">
+      <button type="button" class="pg-button pg-button--primary" id="pg-options-save">Save</button>
+      <button type="button" class="pg-button" id="pg-options-cancel">Cancel</button>
     </div>
-    <!-- options-browser.js adds the search and the list here. -->
   </dialog>
 
   <dialog class="pg-dialog" id="pg-dialog" aria-labelledby="pg-dialog-message">

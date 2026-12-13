@@ -396,22 +396,35 @@ extraOptions.addEventListener("input", () => {
 // Browsing clingo's options
 
 const optionsDialog = $("pg-options-dialog");
+const optionsInput = $("pg-options-input");
+const optionsSave = $("pg-options-save");
+// Clicking an option adds it to the dialog's field; options that need a
+// value end in "=" or a space, so the value can be typed right away.
 const optionsBrowser = createOptionsBrowser({
   addTitle: "Add {} to the additional options",
   onAdd: (insert) => {
-    extraOptions.value = appendOption(extraOptions.value, insert);
-    extraOptions.dispatchEvent(new Event("input"));
-    optionsDialog.close();
-    // Options that need a value end in "=" or a space: type it right away.
-    extraOptions.focus();
-    extraOptions.setSelectionRange(extraOptions.value.length, extraOptions.value.length);
+    optionsInput.value = appendOption(optionsInput.value, insert);
+    optionsInput.focus();
+    optionsInput.setSelectionRange(optionsInput.value.length, optionsInput.value.length);
   },
 });
-optionsDialog.append(optionsBrowser.element);
+optionsDialog.insertBefore(optionsBrowser.element, optionsSave.parentElement);
 
 $("pg-browse-options").addEventListener("click", () => {
+  optionsInput.value = extraOptions.value;
   optionsDialog.showModal();
-  optionsBrowser.show();
+  optionsInput.focus();
+  optionsInput.setSelectionRange(optionsInput.value.length, optionsInput.value.length);
+  optionsBrowser.show({ focus: false });
+});
+optionsSave.addEventListener("click", () => {
+  extraOptions.value = optionsInput.value.trim();
+  extraOptions.dispatchEvent(new Event("input"));
+  optionsDialog.close();
+});
+$("pg-options-cancel").addEventListener("click", () => optionsDialog.close());
+optionsInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") optionsSave.click();
 });
 
 for (const el of Object.values(settingControls)) {

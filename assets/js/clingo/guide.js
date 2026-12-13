@@ -80,7 +80,7 @@ const settings = (() => {
       current = block;
       input.value = formatOptions(block.options);
       dialog.showModal();
-      input.select();
+      input.setSelectionRange(input.value.length, input.value.length);
       browser.show({ focus: false });
     },
   };

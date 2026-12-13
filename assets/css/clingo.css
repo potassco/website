@@ -404,21 +404,17 @@
   display: flex;
 }
 
-.pg-options-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.8rem;
-}
-
-.pg-options-head h2 {
-  flex: 1;
+.pg-options-dialog h2 {
   margin: 0;
   font-size: 1.2em;
 }
 
-.pg-options-head form {
-  margin: 0;
+.pg-options-dialog input[type="text"] {
+  font-family: var(--pg-mono);
+}
+
+.pg-options-dialog .pg-hint {
+  margin: -0.2rem 0 0.2rem;
 }
 
 .pg-dialog-buttons {
