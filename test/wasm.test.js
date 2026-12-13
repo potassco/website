@@ -142,9 +142,22 @@ test("clingo's help lists the options the demo offers", async () => {
     assert.ok(names.includes(name), name);
   }
   assert.ok(!names.includes("--help"));
+  assert.ok(!names.includes("--parallel-mode"), "threads do not work in the browser");
   for (const option of options) {
     assert.match(option.insert, /^--?[\w-]+[= ]?$/, option.syntax);
     assert.ok(option.summary !== "", option.syntax);
     assert.deepEqual(parseOptions(option.insert), [option.insert.trim()]);
   }
+});
+
+test("the help levels list more and more options", async () => {
+  const { parseHelp } = await import("../assets/js/clingo/help.js");
+  const counts = [];
+  for (const level of [1, 2, 3]) {
+    const { stdout } = await runClingo([], [`--help=${level}`]);
+    const names = parseHelp(stdout).flatMap((s) => s.options.map((o) => o.name));
+    if (level === 1) assert.ok(names.includes("--models") && names.includes("--const"), names.join(" "));
+    counts.push(names.length);
+  }
+  assert.ok(counts[0] < counts[1] && counts[1] < counts[2], counts.join(" < "));
 });

@@ -325,36 +325,42 @@ extraOptions.addEventListener("input", () => {
 const optionsDialog = $("pg-options-dialog");
 const optionsSearch = $("pg-options-search");
 const optionsList = $("pg-options-list");
+const optionsLevel = $("pg-options-level");
 
 /**
- * Runs `clingo --help=3` in a worker of its own, so that a running program
- * is not disturbed; resolves to the parsed sections.
+ * Runs `clingo --help=<level>` in a worker of its own, so that a running
+ * program is not disturbed; resolves to the parsed sections. Level 1 lists
+ * the common options, 2 more, and 3 all of them.
  */
-let helpPromise = null;
-const loadHelp = () =>
-  (helpPromise ??= new Promise((resolve, reject) => {
+const helpPromises = new Map();
+const loadHelp = (level) => {
+  if (!helpPromises.has(level)) helpPromises.set(level, runHelp(level));
+  return helpPromises.get(level);
+};
+const runHelp = (level) =>
+  new Promise((resolve, reject) => {
     const worker = new Worker(WORKER_URLS.clingo);
     const lines = [];
     worker.onmessage = ({ data }) => {
       if (data.type === "ready") worker.postMessage({ type: "init" });
-      else if (data.type === "init") worker.postMessage({ type: "run", files: [], args: ["--help=3"] });
+      else if (data.type === "init") worker.postMessage({ type: "run", files: [], args: [`--help=${level}`] });
       else if (data.type === "stdout") lines.push(data.value);
       else if (data.type === "exit" || data.type === "error") {
         worker.terminate();
         const sections = parseHelp(lines.join("\n"));
         if (sections.length > 0) resolve(sections);
         else {
-          helpPromise = null;
+          helpPromises.delete(level);
           reject(new Error(data.value ?? "no options found"));
         }
       }
     };
     worker.onerror = () => {
       worker.terminate();
-      helpPromise = null;
+      helpPromises.delete(level);
       reject(new Error("could not start clingo"));
     };
-  }));
+  });
 
 const addOption = (insert) => {
   extraOptions.value = appendOption(extraOptions.value, insert);
@@ -395,8 +401,14 @@ const showOptions = (sections) => {
 };
 
 const refreshOptions = async () => {
+  const level = optionsLevel.value;
+  if (!helpPromises.has(level)) {
+    optionsList.replaceChildren(h("p", { class: "pg-options-message" }, "Loading clingo’s options…"));
+  }
   try {
-    showOptions(await loadHelp());
+    const sections = await loadHelp(level);
+    // Ignore answers for a level that is no longer selected.
+    if (level === optionsLevel.value) showOptions(sections);
   } catch (error) {
     optionsList.replaceChildren(
       h("p", { class: "pg-options-message" }, `Could not load the options: ${error.message ?? error}`),
@@ -405,15 +417,13 @@ const refreshOptions = async () => {
 };
 
 $("pg-browse-options").addEventListener("click", () => {
-  if (helpPromise === null) {
-    optionsList.replaceChildren(h("p", { class: "pg-options-message" }, "Loading clingo’s options…"));
-  }
   optionsDialog.showModal();
   optionsSearch.focus();
   optionsSearch.select();
   refreshOptions();
 });
 optionsSearch.addEventListener("input", refreshOptions);
+optionsLevel.addEventListener("change", refreshOptions);
 // Enter adds the first match, so searching and adding needs no mouse.
 optionsSearch.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;

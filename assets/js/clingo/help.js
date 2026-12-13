@@ -13,9 +13,17 @@
  *       -c,--const <id>=<term>          : Replace term occurrences of <id> ...
  */
 
-// Options that make no sense in the browser: they write files, only print
-// information about the program itself, or are set by the page.
-const HIDDEN = new Set(["--help", "--version", "--out-color", "--hcc-out", "--fast-exit"]);
+// Options that make no sense in the browser: they write files, need
+// threads (not available in WebAssembly here), only print information about
+// the program itself, or are set by the page.
+const HIDDEN = new Set([
+  "--help",
+  "--version",
+  "--out-color",
+  "--hcc-out",
+  "--fast-exit",
+  "--parallel-mode",
+]);
 const HIDDEN_PREFIXES = ["--lemma-"];
 
 // The groups most users need come first.

@@ -126,6 +126,14 @@ permalink: /clingo/run/
   <dialog class="pg-dialog pg-options-dialog" id="pg-options-dialog" aria-labelledby="pg-options-title">
     <div class="pg-options-head">
       <h2 id="pg-options-title">clingo options</h2>
+      <label class="pg-field" title="How many of clingo's options to list, like clingo --help=1, 2, or 3">
+        Show
+        <select id="pg-options-level">
+          <option value="1" selected>basic options</option>
+          <option value="2">more options</option>
+          <option value="3">all options</option>
+        </select>
+      </label>
       <form method="dialog"><button class="pg-button">Close</button></form>
     </div>
     <input type="search" id="pg-options-search" spellcheck="false" autocomplete="off"
