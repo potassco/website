@@ -700,7 +700,7 @@ runner.addEventListener("state", (e) => {
 // Long output, like the models of a big search, would make the page slow:
 // only the first lines are shown, and the user decides whether to see more
 // ("Show more") or to follow the latest lines ("Skip to the end").
-const OUTPUT_CHUNK = 1000;
+const OUTPUT_CHUNK = 200;
 // Lines kept that are not shown yet; earlier ones are dropped, so the end
 // of the output (the result and statistics) is always kept.
 const OUTPUT_KEEP = 20000;

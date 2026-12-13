@@ -102,7 +102,7 @@ the other modules so that it can be tested.
   clingo reads the files in.
 - Share links carry the whole workspace, compressed, after `#w=`; the page
   opens it as an unsaved workspace and removes it from the address.
-- Output beyond 1,000 lines waits behind "Show more" and "Skip to the end";
+- Output beyond 200 lines waits behind "Show more" and "Skip to the end";
   of the lines not shown, the last 20,000 are kept. "Skip to the end" keeps
   showing the latest lines while clingo runs.
 - An edited example can be reverted to the original.
