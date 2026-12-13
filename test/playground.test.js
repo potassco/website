@@ -9,7 +9,9 @@ import { locate, parseDiagnostics } from "../assets/js/clingo/diagnostics.js";
 import { settingsToArgs } from "../assets/js/clingo/options.js";
 import {
   addFiles,
+  fileName,
   fileType,
+  isProgramFile,
   normalizeWorkspace,
   uniqueName,
   zipEntryName,
@@ -26,6 +28,33 @@ test("file types follow the extension", () => {
   assert.equal(fileType("Untitled", "lua"), "clingo");
   assert.equal(fileType("Untitled"), "clingo");
 });
+
+test("file names end in .lp or .py", () => {
+  assert.equal(fileName("a.lp"), "a.lp");
+  assert.equal(fileName(" a.PY ", "clingo"), "a.py");
+  assert.equal(fileName("a.txt"), "a.lp");
+  assert.equal(fileName("a.txt", "python"), "a.py");
+  assert.equal(fileName("Untitled", "python"), "Untitled.py");
+  assert.equal(fileName("graph.coloring.lp"), "graph.coloring.lp");
+  assert.equal(fileName(""), "untitled.lp");
+  assert.equal(fileName(".lp"), "lp.lp");
+  assert.equal(fileName("..."), "untitled.lp");
+  assert.ok(isProgramFile("a.Lp"));
+  assert.ok(!isProgramFile(".py"));
+  assert.ok(!isProgramFile("a.txt"));
+});
+
+test("fuzz: file names are valid, keep the type, and stay as they are", () =>
+  fc.assert(
+    fc.property(fc.string(), fc.constantFrom("clingo", "python"), (name, type) => {
+      const result = fileName(name, type);
+      assert.ok(isProgramFile(result));
+      if (!isProgramFile(name.replace(/^[\s.]+/, "").trimEnd())) assert.equal(fileType(result), type);
+      assert.equal(fileName(result, type), result);
+      assert.equal(fileName(result, type === "python" ? "clingo" : "python"), result);
+    }),
+    { numRuns },
+  ));
 
 test("fuzz: unique names are new and keep the extension", () =>
   fc.assert(
@@ -50,8 +79,8 @@ test("old workspaces with tabs are read", () => {
   assert.deepEqual(normalizeWorkspace(data), {
     options: ["0", "1"],
     files: [
-      { name: "Untitled", type: "python", content: "x = 1" },
-      { name: "Untitled-2", type: "clingo", content: "a." },
+      { name: "Untitled.py", type: "python", content: "x = 1" },
+      { name: "Untitled.lp", type: "clingo", content: "a." },
       { name: "untitled.lp", type: "clingo", content: "" },
     ],
   });
@@ -64,8 +93,8 @@ test("fuzz: any stored data gives a valid workspace with distinct names", () =>
       assert.ok(options.every((o) => typeof o === "string"));
       assert.equal(new Set(files.map((f) => f.name)).size, files.length);
       for (const f of files) {
-        assert.ok(f.name.trim() !== "");
-        assert.ok(f.type === "clingo" || f.type === "python");
+        assert.ok(isProgramFile(f.name));
+        assert.equal(f.type, fileType(f.name));
         assert.equal(typeof f.content, "string");
       }
       // Normalizing is idempotent.
@@ -88,10 +117,12 @@ test("added files replace files with the same name", () => {
     addFiles(files, [
       { name: "a.lp", content: "b." },
       { name: "p.py", content: "x" },
+      { name: "notes", content: "c." },
     ]),
     [
       { name: "a.lp", type: "clingo", content: "b." },
       { name: "p.py", type: "python", content: "x" },
+      { name: "notes.lp", type: "clingo", content: "c." },
     ],
   );
   assert.equal(files[0].content, "a.", "the input is not changed");

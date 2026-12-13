@@ -8,9 +8,35 @@
  */
 
 /**
+ * Whether a file name has one of the extensions the demo works with:
+ * ".lp" for clingo programs and ".py" for Python code.
+ *
+ * @param {string} name
+ * @returns {boolean}
+ */
+export const isProgramFile = (name) => /.\.(lp|py)$/is.test(name);
+
+/**
+ * Turns a name into a valid file name ending in ".lp" or ".py". Another
+ * extension is replaced and a missing one added, both by the one for
+ * `type` (older workspaces have names like "Untitled").
+ *
+ * @param {string} name
+ * @param {string} [type] - "python" or "clingo".
+ * @returns {string}
+ */
+export const fileName = (name, type = "clingo") => {
+  const base = name.replace(/^[\s.]+/, "").trimEnd();
+  if (isProgramFile(base)) return base.slice(0, -3) + base.slice(-3).toLowerCase();
+  const dot = base.lastIndexOf(".");
+  const stem = (dot > 0 ? base.slice(0, dot) : base) || "untitled";
+  return stem + (type === "python" ? ".py" : ".lp");
+};
+
+/**
  * The type of a file: names ending in ".py" are Python files, other names
  * with an extension are clingo files, and names without an extension keep
- * `fallback` (older workspaces have names like "Untitled").
+ * `fallback`.
  *
  * @param {string} name
  * @param {string} [fallback]
@@ -51,7 +77,7 @@ export const normalizeWorkspace = (data) => {
   const list = data?.files ?? data?.tabs;
   const used = new Set();
   const files = (Array.isArray(list) ? list : []).map((file) => {
-    const name = uniqueName(String(file?.name ?? "").trim() || "untitled.lp", used);
+    const name = uniqueName(fileName(String(file?.name ?? ""), file?.type), used);
     used.add(name);
     return {
       name,
@@ -81,7 +107,7 @@ export const zipEntryName = (path) => {
 
 /**
  * Adds files to a workspace's files; a file with the name of an existing
- * one replaces its content.
+ * one replaces its content. Names without ".lp" or ".py" get ".lp".
  *
  * @param {{name: string, type: string, content: string}[]} files
  * @param {{name: string, content: string}[]} added
@@ -89,7 +115,9 @@ export const zipEntryName = (path) => {
  */
 export const addFiles = (files, added) => {
   const result = files.map((f) => ({ ...f }));
-  for (const { name, content } of added) {
+  for (const file of added) {
+    const name = fileName(file.name);
+    const { content } = file;
     const existing = result.find((f) => f.name === name);
     if (existing) {
       existing.content = content;

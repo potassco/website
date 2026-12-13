@@ -16,7 +16,7 @@ import { Editor } from "./editor.js";
 import { extractOptions, formatOptions, parseOptions, settingsToArgs } from "./options.js";
 import { ClingoRunner } from "./runner.js";
 import { needsPython, sanitizeFileName, splitInput } from "./tabs.js";
-import { addFiles, normalizeWorkspace, zipEntryName } from "./workspace.js";
+import { addFiles, isProgramFile, normalizeWorkspace, zipEntryName } from "./workspace.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -343,27 +343,39 @@ const loadJSZip = () =>
     document.head.append(script);
   }));
 
-/** Reads uploaded files; zip archives contribute the files they contain. */
+/**
+ * Reads uploaded files; zip archives contribute the files they contain.
+ * Only .lp and .py files are kept; the names of the others are returned as
+ * skipped.
+ */
 const readUploads = async (list) => {
   const files = [];
+  const skipped = [];
+  const take = async (name, read) => {
+    if (isProgramFile(name)) files.push({ name, content: await read() });
+    else skipped.push(name);
+  };
   for (const file of list) {
     if (/\.zip$/i.test(file.name)) {
       const JSZip = await loadJSZip();
       const zip = await JSZip.loadAsync(file);
       for (const entry of Object.values(zip.files)) {
         const name = entry.dir ? null : zipEntryName(entry.name);
-        if (name) files.push({ name, content: await entry.async("string") });
+        if (name) await take(name, () => entry.async("string"));
       }
     } else {
-      files.push({ name: file.name, content: await file.text() });
+      await take(file.name, () => file.text());
     }
   }
-  return files;
+  return { files, skipped };
 };
 
 const upload = async (list) => {
   try {
-    const files = await readUploads(list);
+    const { files, skipped } = await readUploads(list);
+    if (skipped.length > 0) {
+      statusText.textContent = `Skipped ${skipped.join(", ")}: only .lp and .py files can be added.`;
+    }
     if (files.length === 0) return;
     // An untouched empty workspace is replaced instead of extended.
     const current = editor.files();

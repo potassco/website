@@ -88,6 +88,8 @@ the other modules so that it can be tested.
   restored on reload. Saved workspaces (`workspace:<name>`) are updated as
   they are edited. Examples are files in `clingo/run/examples/`;
   `?example=<file>` opens one.
-- A file's type follows its extension: `.py` files are Python, others clingo.
+- Files are named `.lp` (clingo) or `.py` (Python), and the type follows the
+  extension. Renaming to another extension keeps the file's type, and uploads
+  skip other files.
 - After a run, messages that point into the files are marked in the editor
   and linked in the output.

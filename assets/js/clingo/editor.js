@@ -7,7 +7,7 @@
 
 import { h } from "./dom.js";
 import { sanitizeFileName } from "./tabs.js";
-import { fileType, uniqueName } from "./workspace.js";
+import { fileName, fileType, uniqueName } from "./workspace.js";
 
 const EDITOR_OPTIONS = { useSoftTabs: true, tabSize: 4 };
 
@@ -215,8 +215,11 @@ export class Editor {
     const finish = (accept) => {
       if (done) return;
       done = true;
-      const name = input.value.trim();
-      if (accept && name !== "" && name !== entry.name) {
+      // Only .lp and .py files make sense: keep the type if the new name
+      // has no such extension.
+      const typed = input.value.trim();
+      const name = typed === "" ? entry.name : fileName(typed, entry.type);
+      if (accept && name !== entry.name) {
         const others = this.entries.filter((e) => e !== entry).map((e) => e.name);
         entry.name = uniqueName(name, others);
         entry.type = fileType(entry.name, entry.type);
