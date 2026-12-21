@@ -9,7 +9,7 @@ export const PYODIDE_VERSION = "314.0.8";
 export const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.mjs`;
 
 // Update this when replacing the wheel in build/ (a test checks it exists).
-export const WHEEL = "clingo-6.0.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl";
+export const WHEEL = "clingo-6.0.0-cp311-abi3-pyemscripten_2026_0_wasm32.whl";
 
 const PRELUDE = `
 from clingo.core import Library
@@ -17,13 +17,13 @@ from clingo.app import clingo_main
 from clingo.script import enable_python
 
 def run_clingo_main(args, python):
-    with Library() as lib:
-        enable_python(lib)
-        for name in python:
-            with open(name, "r") as hnd:
-                compiled = compile(hnd.read(), name, "exec")
-                exec(compiled, globals())
-        clingo_main(lib, args)
+    lib = Library()
+    enable_python(lib)
+    for name in python:
+        with open(name, "r") as hnd:
+            compiled = compile(hnd.read(), name, "exec")
+            exec(compiled, globals())
+    clingo_main(lib, args)
 `;
 
 /**
