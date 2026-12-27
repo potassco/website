@@ -4,13 +4,16 @@ title: Privacy Policy
 permalink: /privacy/
 ---
 
-This website presents the Potassco project, a collection of software for
-Answer Set Programming developed at the University of Potsdam. It does not use
-cookies, trackers, analytics, or advertising, and it has no user accounts or
-contact forms. Some data is nevertheless processed when you visit it, because
-your browser has to connect to the services that deliver the pages. This
-policy explains which data that is, who receives it, and what your rights are
-under the General Data Protection Regulation (GDPR).
+This policy covers the website potassco.org, which presents the Potassco
+project, a collection of software for Answer Set Programming developed at the
+University of Potsdam, and the documentation of our systems below
+docs.potassco.org, for example [docs.potassco.org/clingcon][clingcon-docs].
+Below, “this website” means all of them. It does not use cookies, trackers,
+analytics, or advertising, and it has no user accounts or contact forms. Some
+data is nevertheless processed when you visit it, because your browser has to
+connect to the services that deliver the pages. This policy explains which
+data that is, who receives it, and what your rights are under the General
+Data Protection Regulation (GDPR).
 
 ## 1. Controller
 
@@ -30,7 +33,8 @@ the University of Potsdam.
 
 ## 2. Hosting by GitHub Pages
 
-This website is hosted by [GitHub Pages][github-pages], a service of GitHub,
+This website, including the documentation below docs.potassco.org, is hosted
+by [GitHub Pages][github-pages], a service of GitHub,
 Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, United States, and
 GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, The Netherlands. When
 you visit a page, your browser connects to GitHub's servers and transmits,
@@ -46,7 +50,8 @@ this website reliably and securely without operating our own servers.
 
 ## 3. Domain
 
-The domain potassco.org is registered with [variomedia][variomedia], whose
+The domain potassco.org, including docs.potassco.org, is registered with
+[variomedia][variomedia], whose
 name servers tell your browser where to find the website. Your browser
 usually asks your own internet provider for this information, which may in
 turn ask variomedia's name servers; this involves the domain name, but not
@@ -58,9 +63,10 @@ This website loads libraries from the content delivery network jsDelivr
 (cdn.jsdelivr.net), operated by Volentio JSD Limited, a company registered in
 England and Wales:
 
-* the Font Awesome icons, on all pages,
+* the Font Awesome icons, on all pages of potassco.org,
 * the Ace code editor, on the pages of the [online demo][demo] and the guide
-  that contain editable clingo programs,
+  that contain editable clingo programs, and on the demo pages of the
+  documentation, such as the [clingcon demo][clingcon-demo],
 * jQuery, on the pages listing our systems and posts,
 * Pyodide and the Python packages it loads, only when a program using Python
   is run in the online demo or the guide, and
@@ -83,7 +89,42 @@ widely used libraries. You can prevent the connection by blocking
 cdn.jsdelivr.net in your browser; the pages remain readable, but icons, the
 editors, and the interactive features will not work.
 
-## 5. YouTube
+## 5. Fonts from Google
+
+The pages of the documentation below docs.potassco.org use the fonts Inter
+and JetBrains Mono, which they load from Google Fonts (fonts.googleapis.com
+and fonts.gstatic.com), a service of Google Ireland Limited, Gordon House,
+Barrow Street, Dublin 4, Ireland. To deliver the fonts, your browser connects
+to Google's servers and transmits, in particular, your IP address, browser
+type and version, the address of the page, and the date and time of the
+request. According to its [information on privacy][google-fonts-privacy],
+Google does not set cookies for this service and uses the data to provide it
+and to compute usage statistics. Data may be processed in the United States;
+Google states that it complies with the EU-U.S. Data Privacy Framework.
+Details are given in Google's [privacy policy][google-privacy]. The pages of
+potassco.org itself do not use Google Fonts.
+
+The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is a uniform
+and readable presentation of the documentation. You can prevent the
+connection by blocking fonts.googleapis.com and fonts.gstatic.com in your
+browser; the documentation then uses your browser's own fonts.
+
+## 6. Repository information from GitHub
+
+The pages of the documentation below docs.potassco.org show the current
+version of the documented system and how many stars and forks its repository
+on GitHub has. To get these numbers, your browser asks GitHub's public
+interface (api.github.com) for them when you open the documentation, and
+transmits, in particular, your IP address, browser type and version, and the
+date and time of the request. GitHub is named in section 2; the same privacy
+statement applies. The numbers are kept in your browser's session storage
+(see section 8), so that they are fetched only once per visit.
+
+The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to show
+visitors which version of a system the documentation describes and where its
+source code is.
+
+## 7. YouTube
 
 Some pages show demonstration videos hosted on YouTube, a service of Google.
 Until you click on such a video, only a preview image stored on our own
@@ -99,7 +140,7 @@ The legal basis is your consent by clicking on the video (Art. 6(1)(a) GDPR,
 § 25(1) TDDDG). Links to YouTube elsewhere on the website, for example to our
 channel, transmit no data until you follow them.
 
-## 6. Data stored in your browser
+## 8. Data stored in your browser
 
 The [online demo][demo] keeps the programs you edit, the chosen options, and
 the workspaces you save in the local storage of your browser, so that your
@@ -108,20 +149,29 @@ anyone else and can be deleted in the demo or by clearing your browser's site
 data. It is stored only because it is needed for the editor you are using
 (§ 25(2) no. 2 TDDDG).
 
-Programs you run in the online demo or the guide are executed entirely in
-your browser and are not sent to any server.
+The documentation below docs.potassco.org keeps the light or dark colours you
+choose in the local storage of your browser, and the repository information
+described in section 6 in its session storage, which your browser deletes
+when you close the tab. The demos in the documentation do not store the
+programs you edit. This data, too, is never sent to us and is stored only
+because it is needed for the pages you are using (§ 25(2) no. 2 TDDDG).
 
-If you use “Share” in the online demo, the workspace is put into the link
-itself, after the `#` sign. Browsers do not send this part of a link to the
-server, so the workspace reaches only the people you give the link to.
+Programs you run in the online demo, the guide, or the demos in the
+documentation are executed entirely in your browser and are not sent to any
+server.
 
-## 7. Links to other websites
+If you use “Share” in the online demo or a demo in the documentation, the
+program and the options are put into the link itself, after the `#` sign.
+Browsers do not send this part of a link to the server, so they reach only
+the people you give the link to.
+
+## 9. Links to other websites
 
 This website links to other websites, for example to GitHub, YouTube, and
 social networks. No data is transmitted to them unless you follow such a link;
 from then on, the privacy policy of the respective website applies.
 
-## 8. Your rights
+## 10. Your rights
 
 You have the right
 
@@ -138,7 +188,7 @@ You have the right
 
 We ourselves do not store any personal data about visitors of this website;
 the data described above is processed by the services named in sections 2 to
-5, which you can also contact directly. To exercise your rights towards us,
+7, which you can also contact directly. To exercise your rights towards us,
 contact the controller named in section 1.
 
 You also have the right to lodge a complaint with a data protection
@@ -153,7 +203,7 @@ Germany
 Email: Poststelle@LDA.Brandenburg.de\
 Website: [www.lda.brandenburg.de][lda]
 
-## 9. Changes
+## 11. Changes
 
 We update this policy when the website changes. The current version is always
 available on this page.
@@ -164,5 +214,8 @@ available on this page.
 [variomedia]: https://www.variomedia.de/
 [jsdelivr-privacy]: https://www.jsdelivr.com/terms/privacy-policy
 [google-privacy]: https://policies.google.com/privacy
+[google-fonts-privacy]: https://developers.google.com/fonts/faq/privacy
 [lda]: https://www.lda.brandenburg.de/
 [demo]: /clingo/run/
+[clingcon-docs]: https://docs.potassco.org/clingcon/
+[clingcon-demo]: https://docs.potassco.org/clingcon/demo/
