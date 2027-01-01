@@ -69,7 +69,8 @@ England and Wales:
   documentation, such as the [clingcon demo][clingcon-demo],
 * jQuery, on the pages listing our systems and posts,
 * Pyodide and the Python packages it loads, only when a program using Python
-  is run in the online demo or the guide, and
+  is run, for example in the online demo, the guide, or a demo page of the
+  documentation, and
 * JSZip, only when workspaces of the online demo are downloaded.
 
 To deliver these files, your browser connects to the servers of jsDelivr and
@@ -79,9 +80,10 @@ According to its [privacy policy][jsdelivr-privacy], jsDelivr uses this data
 to provide and secure its service and to compute public download statistics,
 does not use cookies, and does not track individual users. jsDelivr uses
 further service providers to deliver its traffic, and data may be transferred
-to countries outside the European Economic Area. The files are pinned to fixed
-versions and checked by your browser against integrity hashes, so that they
-cannot be modified unnoticed.
+to countries outside the European Economic Area. All files are pinned to fixed
+versions. Those the pages include directly are also checked by your browser
+against integrity hashes, so that they cannot be modified unnoticed; Pyodide
+and the packages it loads are not covered by such hashes.
 
 The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to offer the
 icons and interactive features of this website with reliable and fast delivery of
